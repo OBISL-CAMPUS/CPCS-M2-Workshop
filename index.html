@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBISL Campus | Practical Command Center — CPCS Module 02 (EQ)</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Noto Sans Sinhala -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sinhala: ['"Noto Sans Sinhala"', '"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            },
+            sky: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Custom Typography & Sinhala Diacritic Protection */
+    body {
+      background-color: #020617; /* slate-950 */
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .mode-sinhala {
+      font-family: 'Noto Sans Sinhala', 'Plus Jakarta Sans', sans-serif !important;
+      line-height: 1.65 !important;
+      word-break: break-word;
+    }
+    .mode-sinhala * {
+      line-height: 1.65;
+    }
+    /* Hide scrollbar for clean mobile tab strip while preserving touch scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Custom subtle scrollbar for desktop sidebar if needed */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #10b981;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      border: 2px solid #ecfdf5;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Subtle Ambient Glow Animations */
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 0.35; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.05); }
+    }
+    .animate-glow {
+      animation: pulseSlow 8s ease-in-out infinite;
+    }
+
+    /* Print Optimization Rules */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-clean {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      .print-clean * {
+        color: #0f172a !important;
+      }
+      .print-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // =========================================================================
+    // REUSABLE INLINE SVG ICONS (No External Icon CDNs)
+    // =========================================================================
+    const Icons = {
+      Map: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+      ),
+      Flask: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M9 3h6"/><path d="M10 9V3"/><path d="M14 9V3"/><path d="M10 9l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9Z"/><path d="M8.5 14h7"/>
+        </svg>
+      ),
+      Sliders: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+        </svg>
+      ),
+      Workflow: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9"/><path d="M12 13v2"/>
+        </svg>
+      ),
+      Bot: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>
+        </svg>
+      ),
+      Target: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+        </svg>
+      ),
+      Printer: ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+        </svg>
+      ),
+      ChevronDown: ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      ),
+      ChevronUp: ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="18 15 12 9 6 15"/>
+        </svg>
+      ),
+      CheckCircle: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      ),
+      AlertTriangle: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      ),
+      Sparkles: ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M12 3l1.912 5.813a2 2 0 001.275 1.275L21 12l-5.813 1.912a2 2 0 00-1.275 1.275L12 21l-1.912-5.813a2 2 0 00-1.275-1.275L3 12l5.813-1.912a2 2 0 001.275-1.275L12 3z"/>
+        </svg>
+      ),
+      ArrowRight: ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+      ),
+      RotateCcw: ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+      ),
+      Brain: ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+        </svg>
+      )
+    };
+
+    // =========================================================================
+    // GROUND-TRUTH BILINGUAL DATASET (CPCS MODULE 02: EMOTIONAL INTELLIGENCE)
+    // =========================================================================
+    const CONTENT = {
+      en: {
+        header: {
+          campus: "OBISL CAMPUS | PRACTICAL LAB",
+          moduleCode: "CPCS MODULE 02",
+          moduleTitle: "Emotional Intelligence (EQ) in Leadership & Communication",
+          printBtn: "Export PDF",
+          resetBtn: "Reset Progress",
+          confirmReset: "Lab progress cleared."
+        },
+        caseBrief: {
+          badge: "ACTIVE MISSION BRIEF: KESTREL LOGISTICS TURNAROUND",
+          toggleShow: "Expand Case Brief",
+          toggleHide: "Minimize",
+          bullets: [
+            { label: "Company & Role:", text: "Kestrel Logistics (580 staff, 4 cold-storage hubs) — Advising COO Marcus Vance." },
+            { label: "Core Challenge:", text: "Fear-driven KPI reviews triggered $180K spoilage write-offs; psychological safety plunged 74% → 31%." },
+            { label: "Your Mission:", text: "Deploy neuro-regulation, multi-dimensional empathy & ESCI leadership frameworks to restore trust and velocity." }
+          ]
+        },
+        tabs: [
+          { id: "map", label: "Case & Theory Map", short: "Theory Map", icon: "Map" },
+          { id: "sim", label: "Live Scenario Simulator", short: "Simulator", icon: "Flask" },
+          { id: "diag", label: "Diagnostic & Strategy Lab", short: "Diagnostics", icon: "Sliders" },
+          { id: "flow", label: "System & Workflow", short: "Workflow", icon: "Workflow" },
+          { id: "ai", label: "AI Augmentation Lab", short: "AI Lab", icon: "Bot" },
+          { id: "exec", label: "Executive Readiness", short: "Readiness", icon: "Target" }
+        ],
+        // TAB 1: CASE & THEORY MAP
+        tab1: {
+          title: "Visual Blueprint: Problem → Module Theory → KPI Impact",
+          subtitle: "Click each core theoretical node to inspect neurobiological mechanisms, workplace traps, and executive rules.",
+          flowHeaders: [
+            { step: "01. REAL-WORLD PROBLEM", desc: "Amygdala hijacks, expressive suppression & fear-driven leadership ($180K spoilage loss)." },
+            { step: "02. CORE MODULE THEORY", desc: "PFC self-regulation, 3-tier empathy & Goleman-Boyatzis 4-Domain EQ Architecture." },
+            { step: "03. INDUSTRY KPI IMPACT", desc: "104% sprint velocity, -37% absenteeism, 92% digital adoption & high psychological safety." }
+          ],
+          nodes: [
+            {
+              id: "neuro",
+              tag: "NEUROBIOLOGY & REGULATION",
+              title: "Dual-Pathway & Affect Labeling",
+              kpiBadge: "+44% Cross-Team Collab",
+              mechanism: "Naming emotions ('Name It to Tame It') activates rvlPFC to dampen subcortical amygdala hijacks.",
+              mistake: "Expressive suppression ('poker face') elevates cortisol, impairs working memory, and signals inauthenticity.",
+              rule: "Decouple stimulus from response via a 6-second pause and antecedent cognitive reappraisal."
+            },
+            {
+              id: "empathy",
+              tag: "MULTI-DIMENSIONAL EMPATHY",
+              title: "Cognitive vs. Compassionate Empathy",
+              kpiBadge: "-37% Clinical Absenteeism",
+              mechanism: "Combines cognitive perspective-taking with regulated concern to drive boundary-respecting support.",
+              mistake: "Unregulated affective empathy causes empathic distress, caregiver burnout, and decision paralysis.",
+              rule: "Validate mental models intellectually while maintaining clear operational accountability."
+            },
+            {
+              id: "matrix",
+              tag: "GOLEMAN-BOYATZIS MATRIX",
+              title: "4-Domain Hierarchical EQ Loop",
+              kpiBadge: "74% → 89%+ Safety Score",
+              mechanism: "Upstream Self-Awareness & Self-Regulation unlock downstream Social Awareness & Resonant Leadership.",
+              mistake: "Training superficial 'charm' (pseudo-empathy) without fixing punitive KPI structures.",
+              rule: "Pair high performance standards with high psychological safety (Authoritative Coaching)."
+            }
+          ],
+          labels: {
+            mechanism: "Key Mechanism",
+            mistake: "Common Workplace Mistake",
+            rule: "Practical Rule of Thumb"
+          },
+          reframer: {
+            title: "Interactive Neuro-Regulation Lab: Trigger → High-Road Reframe",
+            subtitle: "Select a real workplace trigger and test how a leader shifts from Amygdala Hijack to Prefrontal Control.",
+            triggers: [
+              {
+                id: "t1",
+                label: "Port Customs Delay (Kestrel COO)",
+                impulse: "Low-Road Impulse: 'Excuses don't preserve freight! Fix it or I'll replace you.'",
+                affectLabel: "Affect Label (rvlPFC): 'I am feeling acute Board-scrutiny anxiety right now.'",
+                reappraisal: "High-Road Action: 'Port customs is an external variable. Let's run a blameless root-cause review on internal cold-chain buffers.'"
+              },
+              {
+                id: "t2",
+                label: "Post-Merger Architecture Clash",
+                impulse: "Low-Road Impulse: 'Your legacy cloud stack is obsolete—deprecate it by Friday.'",
+                affectLabel: "Affect Label (rvlPFC): 'I feel pressured by the 2-quarter integration deadline.'",
+                reappraisal: "High-Road Action: 'Walk me through the historical trade-offs your architecture solved before we map the unified cloud.'"
+              },
+              {
+                id: "t3",
+                label: "Peak Clinic Queue Spike (+65%)",
+                impulse: "Low-Road Impulse: Snap at junior lab techs in front of waiting patients.",
+                affectLabel: "Affect Label (rvlPFC): 'I am experiencing somatic overload from back-to-back intakes.'",
+                reappraisal: "High-Road Action: Take a 60-second diaphragmatic pause, triage intake bottlenecks privately, and run a 5-minute shift decompression."
+              }
+            ],
+            btnApply: "Activate Prefrontal Pause & Reappraisal",
+            btnReset: "View Raw Amygdala Impulse"
+          },
+          paradigmTitle: "Interactive HR Assessment Matcher (Ground Truth)",
+          paradigmSubtitle: "Select an organizational need to match the scientifically valid EQ instrument:",
+          paradigms: [
+            {
+              id: "msceit",
+              scenario: "Hiring Crisis-Unit Counselors (High Faking Risk)",
+              name: "Ability Model (MSCEIT)",
+              focus: "Objective maximum-performance emotion tasks",
+              why: "Prevents social-desirability faking in hiring by testing real emotional perception & transition accuracy."
+            },
+            {
+              id: "esci",
+              scenario: "6-Month Senior Executive Leadership Coaching",
+              name: "Mixed-Competency Model (ESCI 360°)",
+              focus: "Multi-rater observable workplace habits",
+              why: "Targets learnable leadership behaviors (self-control, empathy, conflict resolution) via 360° feedback."
+            },
+            {
+              id: "teique",
+              scenario: "Burnout Risk & Stress Resilience Profiling",
+              name: "Trait EI Model (TEIQue)",
+              focus: "Subjective emotional self-efficacy & stress tolerance",
+              why: "Measures baseline stress resilience and dispositional optimism across high-ambiguity roles."
+            }
+          ]
+        },
+        // TAB 2: LIVE SCENARIO SIMULATOR
+        tab2: {
+          title: "Live Decision Simulator (Industry Scenarios)",
+          subtitle: "Test leadership interventions across Enterprise, SME, and Emerging Market contexts from Module 02.",
+          metricsLabels: { efficiency: "Operational Velocity", risk: "Attrition / Spoilage Risk", trust: "Psychological Safety" },
+          scenarios: [
+            {
+              id: "enterprise",
+              sector: "ENTERPRISE TECH ($450M M&A)",
+              title: "Post-Merger Engineering Architecture Clash",
+              context: "320 engineers across London, Bengaluru & Austin clash over cloud deprecation; sprint velocity dropped 28%.",
+              options: [
+                {
+                  label: "A. Enforce top-down technical mandate with strict deadline penalties",
+                  eff: 55, risk: 85, trust: 22, status: "critical",
+                  feedback: "Dissonant pacesetting triggers defensive silence and accelerates key architect attrition (19% benchmark)."
+                },
+                {
+                  label: "B. Use Affect Labeling in town hall + host historical rationale workshops",
+                  eff: 94, risk: 15, trust: 92, status: "optimal",
+                  feedback: "Optimal! Cognitive empathy validates legacy pride, boosting cross-team pull requests +44% and velocity to 104%."
+                },
+                {
+                  label: "C. Delay deprecation decisions indefinitely to keep everyone happy",
+                  eff: 30, risk: 65, trust: 60, status: "caution",
+                  feedback: "Permissive leniency avoids conflict but stalls post-merger cloud integration and erodes strategic clarity."
+                }
+              ]
+            },
+            {
+              id: "sme",
+              sector: "SME HEALTHCARE NETWORK (145 STAFF)",
+              title: "Scaling Clinics Without Supervisor Burnout",
+              context: "Patient volume surged 65%. Promoted nurses snap at junior techs under pressure; absenteeism doubled.",
+              options: [
+                {
+                  label: "A. Instruct supervisors to maintain a strict 'poker face' on the clinic floor",
+                  eff: 48, risk: 78, trust: 34, status: "critical",
+                  feedback: "Expressive suppression increases cardiovascular strain, impairs clinical memory, and fails to stop emotional contagion."
+                },
+                {
+                  label: "B. Absorb all junior staff complaints personally to shield the team",
+                  eff: 42, risk: 80, trust: 68, status: "caution",
+                  feedback: "Unregulated affective empathy causes empathic distress and rapid supervisor caregiver burnout."
+                },
+                {
+                  label: "C. Deploy 60s pre-shift check-ins, private reappraisal & 5m huddle decompressions",
+                  eff: 89, risk: 18, trust: 91, status: "optimal",
+                  feedback: "Optimal! Stimulus-response decoupling & compassionate empathy cut absenteeism 37% and restore NPS to 89%."
+                }
+              ]
+            },
+            {
+              id: "emerging",
+              sector: "EMERGING MARKET PUBLIC SECTOR (400 STAFF)",
+              title: "Municipal Land-Registry Digital Transformation",
+              context: "Senior clerks resist e-Governance verification due to status loss fear; permit delays hit 18 days.",
+              options: [
+                {
+                  label: "A. Reframe clerks as 'Digital Compliance Adjudicators' + reciprocal IT mentoring",
+                  eff: 92, risk: 12, trust: 90, status: "optimal",
+                  feedback: "Optimal! Organizational awareness resolves status threat—portal adoption hits 92% and processing drops to 3.5 days."
+                },
+                {
+                  label: "B. Issue formal disciplinary warnings for slow manual file processing",
+                  eff: 40, risk: 88, trust: 18, status: "critical",
+                  feedback: "Coercive power escalates union grievances and passive procedural bottlenecks at citizen counters."
+                },
+                {
+                  label: "C. Run mandatory technical software tutorials ignoring role anxiety",
+                  eff: 58, risk: 55, trust: 45, status: "caution",
+                  feedback: "Resistance stems from perceived authority loss, not low technical IQ; purely technical training underperforms."
+                }
+              ]
+            }
+          ]
+        },
+        // TAB 3: DIAGNOSTIC & STRATEGY LAB
+        tab3: {
+          title: "Diagnostic & Strategy Evaluators",
+          subtitle: "Adjust real-time behavioral telemetry sliders grounded in the Goleman-Boyatzis & Gross frameworks.",
+          calc1: {
+            title: "1. Leadership Climate & Psychological Safety Index",
+            desc: "Diagnose Kestrel-style volatility vs. Resonant Leadership resilience.",
+            sliders: [
+              { id: "selfReg", label: "Prefrontal Pause & Reappraisal Frequency", unit: "%" },
+              { id: "safety", label: "Early-Warning Risk Reporting Openness", unit: "%" },
+              { id: "empathyBal", label: "Compassionate vs. Affective Empathy Balance", unit: "%" },
+              { id: "coercion", label: "Public Reprimand / Pacesetting Intensity (Inverse)", unit: "%" }
+            ],
+            states: {
+              optimal: { label: "RESONANT CLIMATE (OPTIMAL)", action: "Maintain blameless root-cause reviews and reward early risk surfacing to prevent hidden losses." },
+              caution: { label: "GUARDED COMPLIANCE (CAUTION)", action: "Replace expressive suppression with structured affect labeling before high-stakes KPI reviews." },
+              critical: { label: "FEAR-DRIVEN & BRITTLE (CRITICAL)", action: "Immediate intervention: halt public reprimands, conduct 360° ESCI debrief, and separate external delays from floor metrics." }
+            }
+          },
+          calc2: {
+            title: "2. Empathic Distress vs. Compassionate Concern Gauge",
+            desc: "Evaluate manager/counselor burnout exposure during high-stress workplace support.",
+            sliders: [
+              { id: "cogTake", label: "Cognitive Perspective-Taking Clarity", unit: "%" },
+              { id: "boundaries", label: "Role & EAP Referral Boundary Discipline", unit: "%" },
+              { id: "contagion", label: "Unregulated Emotional Contagion Absorption (Risk)", unit: "%" }
+            ],
+            states: {
+              optimal: { label: "COMPASSIONATE EFFICACY (OPTIMAL)", action: "Sustainable support active: high perspective accuracy with protected emotional recovery buffers." },
+              caution: { label: "COMPASSION FATIGUE DRIFT (CAUTION)", action: "Institute 5-minute post-shift decompression huddles and clarify clinical EAP escalation lines." },
+              critical: { label: "ACUTE EMPATHIC DISTRESS (CRITICAL)", action: "High burnout risk: manager is absorbing employee trauma. Enforce immediate workload triage & peer supervision." }
+            }
+          }
+        },
+        // TAB 4: SYSTEM & WORKFLOW VISUALIZER
+        tab4: {
+          title: "Cause & Effect System Visualizer",
+          subtitle: "Toggle between Legacy Ad-Hoc Reactivity and Module-Driven Structured EQ Governance.",
+          toggleLegacy: "Legacy / Ad-Hoc Reactivity",
+          toggleStructured: "Module-Driven EQ System",
+          legacy: {
+            badge: "DISSONANT LOOP (HIGH HIDDEN COST)",
+            nodes: [
+              { stage: "1. Trigger", title: "3% Port Customs Delay", detail: "External bottleneck hits cold-chain KPI target." },
+              { stage: "2. Neural Path", title: "Low-Road Amygdala Hijack", detail: "Cortisol surge impairs COO executive nuance." },
+              { stage: "3. Behavior", title: "Public Shaming & Midnight Emails", detail: "Negative emotional contagion infects hub directors." },
+              { stage: "4. Bottleneck", title: "Risk Concealment Culture", detail: "Staff hide minor refrigeration faults to avoid humiliation." }
+            ],
+            metrics: [
+              { label: "Q2 Spoilage Write-Off", value: "$180,000 Loss", bad: true },
+              { label: "Safety Survey Score", value: "31% (-43 pts)", bad: true },
+              { label: "Senior Hub Retention", value: "2 Resignations", bad: true }
+            ]
+          },
+          structured: {
+            badge: "RESONANT LOOP (SUSTAINABLE VELOCITY)",
+            nodes: [
+              { stage: "1. Trigger", title: "3% Port Customs Delay", detail: "External variance flagged in 7:30 AM dashboard." },
+              { stage: "2. Neural Path", title: "High-Road Affect Labeling", detail: "COO names anxiety, pauses, and reappraises threat." },
+              { stage: "3. Behavior", title: "Blameless Root-Cause + 1:1 Coaching", detail: "Separates external port delays from internal floor execution." },
+              { stage: "4. Catalyst", title: "Early-Warning Risk Rewards", detail: "Technicians surface minor fridge drift immediately." }
+            ],
+            metrics: [
+              { label: "Prevented Spoilage", value: "$180,000 Saved", bad: false },
+              { label: "Safety Survey Score", value: "89% (+58 pts)", bad: false },
+              { label: "Sprint / Ops Velocity", value: "104% Baseline", bad: false }
+            ]
+          }
+        },
+        // TAB 5: AI WORKPLACE AUGMENTATION LAB
+        tab5: {
+          title: "AI Workplace Augmentation Lab",
+          subtitle: "Experience how AI augments EQ diagnostics and leadership communication—and audit AI blind spots.",
+          compareTitle: "Role Transformation: Traditional vs. AI-Augmented Execution",
+          beforeLabel: "Traditional Execution",
+          afterLabel: "AI-Augmented Execution",
+          comparison: [
+            {
+              metric: "360° ESCI Feedback Synthesis",
+              before: "3 weeks manually coding 150 verbatim comments; prone to recency bias.",
+              after: "4 mins clustering behavioral themes; HR focuses 90% on 1:1 executive coaching.",
+              gain: "88% Time Saved"
+            },
+            {
+              metric: "High-Stakes Crisis Messaging",
+              before: "Drafted under amygdala stress; high risk of accidental coercive tone.",
+              after: "Real-time affective tone audit flags dissonant triggers before sending.",
+              gain: "3.2x Tone Clarity"
+            },
+            {
+              metric: "Burnout & Contagion Detection",
+              before: "Discovered only after resignations or $180K operational write-offs.",
+              after: "Pulse sentiment anomaly alerts prompt early compassionate check-ins.",
+              gain: "Early Risk Triage"
+            }
+          ],
+          sandboxTitle: "Interactive AI Prompt & Output Studio",
+          selectTaskLabel: "1. Select Workplace Task",
+          toneLabel: "2. Communication Frame",
+          focusLabel: "3. Theoretical Anchor",
+          runBtn: "Run AI Simulation",
+          updatedTag: "Draft Generated",
+          outputHeader: "Simulated AI Co-Pilot Draft",
+          auditHeader: "Human Critical Audit Checklist (Click Each Item to Verify)",
+          auditCompleteMsg: "All critical human guardrails verified!",
+          tones: ["Authoritative Coaching", "De-Escalation & Empathy", "Blameless Root-Cause"],
+          focuses: ["Goleman 4-Domain", "Gross Reappraisal", "Neuro-Inclusive Ethics"],
+          tasks: [
+            {
+              id: "kestrel_reset",
+              name: "Kestrel Logistics: COO Psychological Safety Reset Email",
+              promptPreview: "Draft a town-hall reset message for COO Marcus Vance owning past public reprimands and launching early-warning risk rewards.",
+              outputs: {
+                "Authoritative Coaching": "Subject: Resetting How We Surface Operational Risks Together\n\nTeam — Over the past 90 days, my urgency around cold-chain targets crossed into public criticism that undermined our shared trust. High operational standards require candid early warnings, not silence. Starting Monday, external port delays will be tracked separately from hub execution, and any technician flagging a refrigeration variance early will be recognized in our weekly review.",
+                "De-Escalation & Empathy": "Subject: Listening First — Strengthening Our Hub Partnership\n\nTeam — I recognize that my recent high-pressure KPI reviews created an environment where raising concerns felt unsafe. That stops today. Your frontline expertise protects our cold chain. This week I am holding open listening sessions at all four hubs to hear your operational bottlenecks directly without blame.",
+                "Blameless Root-Cause": "Subject: New Protocol — Blameless Variance Reviews & Early Anomaly Alerts\n\nTeam — Reviewing Q2 spoilage losses showed that fear of reprimand delayed minor fault reporting. Effective immediately, daily 7:30 AM reviews will focus strictly on systemic root-cause resolution rather than individual blame. Surfacing a 1-degree drift early is now our top safety KPI."
+              },
+              audits: [
+                "Pseudo-Empathy Check: Ensure KPI penalty rules actually change—words without structural reform breed cynicism.",
+                "Cultural & Neuro-Inclusive Lens: Avoid penalizing quiet or high-context staff who prefer written anomaly logs over vocal town-hall speaking.",
+                "Privacy & Confidentiality: Never name Priya Nair or specific hub directors publicly in the apology note."
+              ]
+            },
+            {
+              id: "esci_debrief",
+              name: "360° ESCI Verbatim Debrief & Coaching Plan",
+              promptPreview: "Synthesize anonymous 360° feedback for a newly promoted clinic supervisor showing dissonant pacesetting and expressive suppression.",
+              outputs: {
+                "Authoritative Coaching": "ESCI Diagnostic Summary: High technical conscientiousness paired with low Emotional Self-Control under peak patient load.\n\n30-Day Action Plan:\n1. Implement 60-second pre-shift somatic check-in.\n2. Replace floor corrections with private 3-minute cognitive reappraisal debriefs.\n3. Track psychological safety pulse weekly.",
+                "De-Escalation & Empathy": "ESCI Growth Brief: Your clinical dedication is deeply valued, yet rapid stress reactions are inadvertently triggering emotional contagion across junior technicians. By practicing stimulus-response decoupling during rush hours, you can protect both patient NPS and your own emotional energy.",
+                "Blameless Root-Cause": "Systemic Workflow Audit: Supervisor reactivity spikes between 10 AM–1 PM when intake volume exceeds 40 patients/hr. Recommendation: Pair individual affect-labeling coaching with a 5-minute mid-shift decompression huddle and triage load balancing."
+              },
+              audits: [
+                "Hallucination / Over-Inference Guard: Verify AI did not invent clinical error rates not present in raw 360° rater comments.",
+                "Boundary Check: Distinguish leadership skill coaching from clinical counseling—refer trauma/burnout to certified EAP professionals.",
+                "Anonymity Protection: Strip identifiable phrasing from small-team rater quotes to prevent supervisor retaliation."
+              ]
+            },
+            {
+              id: "policy_bias",
+              name: "Neuro-Inclusive EQ Rubric Audit",
+              promptPreview: "Audit an HR leadership competency rubric to prevent penalizing neurodivergent or non-Western communication styles.",
+              outputs: {
+                "Authoritative Coaching": "Rubric Revision: Replace subjective trait markers ('projects constant warmth and eye contact') with observable behavioral outcomes ('delivers clear, respectful feedback and actively summarizes stakeholder input').",
+                "De-Escalation & Empathy": "Inclusion Safeguard: High EQ does not require extroverted emotional display. Explicitly recognize calm emotional restraint and written reflection as valid high-regulation behaviors across diverse cultures.",
+                "Blameless Root-Cause": "Governance Guardrail: Prohibit managers from using 'low EQ' ratings to dismiss legitimate employee grievances regarding unsustainable workloads or unsafe staffing ratios."
+              },
+              audits: [
+                "Western-Centric Bias Verification: Confirm rubric aligns with local Sri Lankan / South Asian respectful communication norms.",
+                "Anti-Weaponization Clause: Ensure EQ metrics cannot silence valid whistleblowing or workload concerns.",
+                "Psychometric Validity: Align hiring screening with MSCEIT/TEIQue rather than unvalidated self-report checklists."
+              ]
+            }
+          ]
+        },
+        // TAB 6: EXECUTIVE READINESS & SEMINAR CHALLENGE
+        tab6: {
+          title: "Executive Readiness & Seminar Challenge",
+          subtitle: "Test your mastery against the 5 CPCS Module 02 Seminar Benchmarks and track your practicum completion.",
+          trackerTitle: "Live Practicum Completion Tracker",
+          trackerItems: [
+            { key: "map", label: "Theory Blueprint Explored" },
+            { key: "sim", label: "3 Industry Scenarios Simulated" },
+            { key: "diag", label: "Diagnostic Calculators Tested" },
+            { key: "flow", label: "System Cause-Effect Compared" },
+            { key: "ai", label: "AI Augmentation & Audit Executed" },
+            { key: "exec", label: "Executive Benchmarks Verified" }
+          ],
+          revealBtn: "Reveal Executive Benchmark",
+          hideBtn: "Hide Benchmark",
+          yourPickLabel: "Select your strategic stance first:",
+          benchmarkLabel: "CPCS Executive Benchmark Solution:",
+          challenges: [
+            {
+              id: "q1",
+              tag: "NEUROBIOLOGY (GROSS MODEL)",
+              question: "During a crisis, a director prides themselves on keeping a strict 'poker face' while internally furious. Why does this fail?",
+              options: [
+                "Expressive suppression elevates cardiovascular load, drains PFC working memory, and leaks micro-expression incongruence.",
+                "Keeping a poker face eliminates cortisol completely and prevents any emotional contagion."
+              ],
+              correctIndex: 0,
+              benchmark: "Per James Gross's Process Model, response-focused expressive suppression taxes physiological resources and impairs cognitive recall, whereas antecedent cognitive reappraisal reframes threat early and preserves team trust."
+            },
+            {
+              id: "q2",
+              tag: "PSYCHOMETRIC SELECTION",
+              question: "HR needs EQ tools for (A) hiring crisis-unit counselors and (B) 6-month executive coaching. Which models fit best?",
+              options: [
+                "Use self-report ESCI for hiring and MSCEIT for coaching.",
+                "Use Ability (MSCEIT) or Trait (TEIQue) for hiring screening; use Mixed-Competency (ESCI 360°) for coaching."
+              ],
+              correctIndex: 1,
+              benchmark: "Self-report competency inventories are vulnerable to faking in hiring; MSCEIT objectively tests emotion perception and TEIQue profiles stress tolerance. ESCI 360° targets observable, learnable workplace habits for coaching."
+            },
+            {
+              id: "q3",
+              tag: "EMPATHY BOUNDARIES",
+              question: "A clinic manager absorbs every distressed nurse's anxiety and becomes paralyzed by exhaustion. What is happening?",
+              options: [
+                "Excessive Compassionate Empathy requiring deeper emotional immersion.",
+                "Unregulated Affective Empathy causing Empathic Distress; requires cognitive perspective-taking and EAP referral boundaries."
+              ],
+              correctIndex: 1,
+              benchmark: "Empathic distress occurs when mirror-neuron resonance overwhelms self-regulation. Managers must provide psychological first aid and workload triage while referring clinical mental health needs to certified EAP counselors."
+            },
+            {
+              id: "q4",
+              tag: "KESTREL CASE DIAGNOSIS",
+              question: "How did COO Marcus Vance's lack of Self-Awareness directly cause $180,000 in refrigeration spoilage?",
+              options: [
+                "Unexamined fear of Board scrutiny triggered amygdala hijacks and public shaming, causing staff to hide minor fridge faults.",
+                "He lowered warehouse KPI standards too much, making technicians careless."
+              ],
+              correctIndex: 0,
+              benchmark: "Negative emotional contagion created a brittle climate (safety plunged 74% → 31%). Managers hid minor anomalies to avoid public humiliation until they escalated into $180K write-offs. Fix: transparent ownership + early-warning risk rewards."
+            },
+            {
+              id: "q5",
+              tag: "ETHICS & NEURODIVERSITY",
+              question: "How do we prevent corporate EQ frameworks from penalizing neurodivergent or culturally restrained employees?",
+              options: [
+                "Require uniform extroverted warmth and continuous eye contact across all departments.",
+                "Evaluate observable behavioral outcomes (respect, clarity, active listening) rather than stylistic conformity."
+              ],
+              correctIndex: 1,
+              benchmark: "Western-centric social norms can disadvantage neurodivergent staff or high-context cultures valuing restraint. Ethical governance anchors EQ in mutual respect and never uses EQ rhetoric to silence fair workload grievances."
+            }
+          ]
+        }
+      },
+      si: {
+        header: {
+          campus: "OBISL CAMPUS | ප්‍රායෝගික විද්‍යාගාරය",
+          moduleCode: "CPCS මොඩියුලය 02",
+          moduleTitle: "නායකත්වය සහ ආයතනික සන්නිවේදනය තුළ චිත්තවේගීය බුද්ධිය (EQ)",
+          printBtn: "PDF ලෙස ගන්න",
+          resetBtn: "යළි සකසන්න",
+          confirmReset: "ප්‍රගතිය මකා දමන ලදී."
+        },
+        caseBrief: {
+          badge: "සක්‍රීය මෙහෙයුම් සාරාංශය: KESTREL LOGISTICS අර්බුද විසඳුම",
+          toggleShow: "සිද්ධි සාරාංශය පෙන්වන්න",
+          toggleHide: "හකුළන්න",
+          bullets: [
+            { label: "ආයතනය සහ භූමිකාව:", text: "Kestrel Logistics (සේවකයින් 580, ශීතාගාර 4) — COO මාකස් වැන්ස් හට උපදෙස් දීම." },
+            { label: "මූලික අභියෝගය:", text: "බිය මත පදනම් වූ KPI රැස්වීම් නිසා $180K භාණ්ඩ නරක් විය; මනෝවිද්‍යාත්මක ආරක්ෂාව 74% → 31% දක්වා වැටුණි." },
+            { label: "ඔබේ මෙහෙවර:", text: "විශ්වාසය සහ කාර්යක්ෂමතාව යළි ගොඩනැගීමට ස්වයං-නියාමනය, සහකම්පනය සහ ESCI රාමු යොදවන්න." }
+          ]
+        },
+        tabs: [
+          { id: "map", label: "න්‍යාය සහ සිද්ධි සිතියම", short: "සිතියම", icon: "Map" },
+          { id: "sim", label: "සජීවී තීරණ සිමියුලේටරය", short: "සිමියුලේටරය", icon: "Flask" },
+          { id: "diag", label: "රෝග විනිශ්චය විද්‍යාගාරය", short: "විනිශ්චය", icon: "Sliders" },
+          { id: "flow", label: "පද්ධති ක්‍රියාවලි දර්ශකය", short: "ක්‍රියාවලිය", icon: "Workflow" },
+          { id: "ai", label: "AI සේවා ස්ථාන විද්‍යාගාරය", short: "AI විද්‍යාගාරය", icon: "Bot" },
+          { id: "exec", label: "විධායක සූදානම", short: "අභියෝග", icon: "Target" }
+        ],
+        // TAB 1: CASE & THEORY MAP (SINHALA)
+        tab1: {
+          title: "දෘශ්‍ය සැලැස්ම: ගැටලුව → මොඩියුල න්‍යාය → KPI බලපෑම",
+          subtitle: "ස්නායු-ජීවවිද්‍යාත්මක යාන්ත්‍රණයන්, සේවා ස්ථාන වැරදි සහ විධායක නීති පරීක්ෂා කිරීමට පහත ඒකක ක්ලික් කරන්න.",
+          flowHeaders: [
+            { step: "01. සැබෑ ලෝක ගැටලුව", desc: "ඇමිඩ්ඩලා පැහැරගැනීම්, හැඟීම් යටපත් කිරීම සහ බිය ගැන්වීම ($180K පාඩුව)." },
+            { step: "02. මොඩියුල න්‍යාය", desc: "PFC ස්වයං-නියාමනය, ත්‍රිත්ව සහකම්පනය සහ ගෝල්මන්-බොයැට්සිස් සිව්-ක්ෂේත්‍ර ආකෘතිය." },
+            { step: "03. KPI ප්‍රතිඵල", desc: "104% ව්‍යාපෘති වේගය, -37% නොපැමිණීම්, 92% ඩිජිටල් භාවිතය සහ ඉහළ ආරක්ෂාව." }
+          ],
+          nodes: [
+            {
+              id: "neuro",
+              tag: "ස්නායු-ජීවවිද්‍යාව සහ නියාමනය",
+              title: "ද්විත්ව-මාර්ග සහ චිත්තවේග නම් කිරීම",
+              kpiBadge: "+44% කණ්ඩායම් සහයෝගීතාව",
+              mechanism: "හැඟීම් වචනවලින් නම් කිරීම ('Name It to Tame It') මගින් rvlPFC සක්‍රීය කර ඇමිඩ්ඩලා ආවේග පාලනය කරයි.",
+              mistake: "ප්‍රකාශන යටපත් කිරීම (Poker face) මගින් කෝටිසෝල් වැඩි කර මතකය අඩපණ කරයි.",
+              rule: "තත්පර 6ක විරාමයක් සහ සංජානන ප්‍රති-තක්සේරුව හරහා උත්තේජකය සහ ප්‍රතිචාරය වෙන් කරන්න."
+            },
+            {
+              id: "empathy",
+              tag: "බහු-මාන සහකම්පනය",
+              title: "සංජානන එදිරිව දයානුකම්පිත සහකම්පනය",
+              kpiBadge: "-37% සායනික නොපැමිණීම්",
+              mechanism: "සංජානන අවබෝධය සහ නියාමනය කළ සැලකිල්ල ඒකාබද්ධ කර සීමාවන්ට ගරු කරමින් සහය වීම.",
+              mistake: "පාලනයකින් තොර භාවාත්මක සහකම්පනය නිසා සහකම්පන පීඩාව (Empathic Distress) සහ වෙහෙස ඇතිවේ.",
+              rule: "ආයතනික වගවීම පවත්වා ගනිමින් අනෙකාගේ දෘෂ්ටිකෝණය බුද්ධිමය වශයෙන් තේරුම් ගන්න."
+            },
+            {
+              id: "matrix",
+              tag: "ගෝල්මන්-බොයැට්සිස් ආකෘතිය",
+              title: "සිව්-ක්ෂේත්‍ර ධූරාවලි EQ ලූපය",
+              kpiBadge: "74% → 89%+ ආරක්ෂණ ලකුණු",
+              mechanism: "ස්වයං-දැනුවත්භාවය සහ නියාමනය ප්‍රගුණ කිරීමෙන් සමාජ කුසලතා සහ අනුනාදී නායකත්වය සක්‍රීය වේ.",
+              mistake: "පීඩනකාරී KPI වෙනස් නොකර මතුපිටින් 'ව්‍යාජ සහකම්පනය' (Pseudo-empathy) පෙන්වීම.",
+              rule: "ඉහළ කාර්යසාධන ප්‍රමිතීන් සහ ඉහළ මනෝවිද්‍යාත්මක ආරක්ෂාව එකට ඒකාබද්ධ කරන්න."
+            }
+          ],
+          labels: {
+            mechanism: "ප්‍රධාන යාන්ත්‍රණය",
+            mistake: "සේවා ස්ථාන සුලබ වරද",
+            rule: "ප්‍රායෝගික මූලධර්මය"
+          },
+          reframer: {
+            title: "අන්තර්ක්‍රියාකාරී ස්නායු-නියාමන විද්‍යාගාරය: උත්තේජකය → High-Road ප්‍රති-තක්සේරුව",
+            subtitle: "සැබෑ සේවා ස්ථාන උත්තේජකයක් තෝරා ඇමිඩ්ඩලා ආවේගයක සිට පූර්ව-ලලාට පාලනයට මාරු වන ආකාරය අත්හදා බලන්න.",
+            triggers: [
+              {
+                id: "t1",
+                label: "වරාය රේගු ප්‍රමාදය (Kestrel COO)",
+                impulse: "Low-Road ආවේගය: 'නිදහසට කරුණුවලින් භාණ්ඩ රැකෙන්නේ නැහැ! බැරි නම් මම වෙන කෙනෙක් ගන්නවා.'",
+                affectLabel: "චිත්තවේග නම් කිරීම (rvlPFC): 'අධ්‍යක්ෂ මණ්ඩල පීඩනය නිසා මා තුළ දැඩි කාංසාවක් ඇති වී තිබේ.'",
+                reappraisal: "High-Road ක්‍රියාමාර්ගය: 'වරාය ප්‍රමාදය බාහිර සාධකයකි. අභ්‍යන්තර ශීතාගාර ආරක්ෂණ ගැන දොස් නොපවරන විශ්ලේෂණයක් කරමු.'"
+              },
+              {
+                id: "t2",
+                label: "සමාගම් ඒකාබද්ධ කිරීමේ ගැටුම",
+                impulse: "Low-Road ආවේගය: 'ඔබේ පැරණි පද්ධතිය යල් පැන ගිහින්—සිකුරාදා වන විට එය ඉවත් කරන්න.'",
+                affectLabel: "චිත්තවේග නම් කිරීම (rvlPFC): 'කාර්තු දෙකක කාලසීමාව නිසා මට දැඩි පීඩනයක් දැනේ.'",
+                reappraisal: "High-Road ක්‍රියාමාර්ගය: 'නව Cloud පද්ධතිය සැලසුම් කිරීමට පෙර ඔබේ පද්ධතිය විසඳූ ඓතිහාසික ගැටලු පැහැදිලි කරන්න.'"
+              },
+              {
+                id: "t3",
+                label: "සායන රෝගී තදබදය (+65%)",
+                impulse: "Low-Road ආවේගය: රෝගීන් ඉදිරිපිට කනිෂ්ඨ රසායනාගාර ශිල්පීන්ට බැණ වැදීම.",
+                affectLabel: "චිත්තවේග නම් කිරීම (rvlPFC): 'අඛණ්ඩ රෝගී පරීක්ෂාව නිසා මට ශාරීරික වෙහෙසක් දැනේ.'",
+                reappraisal: "High-Road ක්‍රියාමාර්ගය: තත්පර 60ක හුස්ම ගැනීමේ විරාමයක් ගෙන, පෞද්ගලිකව කාර්යයන් බෙදා මිනිත්තු 5ක සැසියක් පවත්වන්න."
+              }
+            ],
+            btnApply: "පූර්ව-ලලාට විරාමය සහ ප්‍රති-තක්සේරුව සක්‍රීය කරන්න",
+            btnReset: "මූලික ඇමිඩ්ඩලා ආවේගය බලන්න"
+          },
+          paradigmTitle: "අන්තර්ක්‍රියාකාරී HR ඇගයුම් ගැලපුම්කරු",
+          paradigmSubtitle: "ආයතනික අවශ්‍යතාවක් තෝරා ඊට ගැලපෙන විද්‍යාත්මක EQ මෙවලම හඳුනා ගන්න:",
+          paradigms: [
+            {
+              id: "msceit",
+              scenario: "අර්බුද-උපදේශන ඒකකයකට බඳවා ගැනීම (ව්‍යාජ පිළිතුරු අවදානම)",
+              name: "හැකියා ආකෘතිය (MSCEIT)",
+              focus: "වෛෂයික කාර්යසාධන චිත්තවේග පරීක්ෂණ",
+              why: "ස්වයං-වාර්තා වෙනුවට සැබෑ චිත්තවේග හඳුනාගැනීමේ දක්ෂතාව මනින බැවින් බඳවා ගැනීමේදී ව්‍යාජ පිළිතුරු වළකයි."
+            },
+            {
+              id: "esci",
+              scenario: "මාස 6ක ජ්‍යෙෂ්ඨ විධායක නායකත්ව පුහුණුව (Coaching)",
+              name: "මිශ්‍ර-නිපුණතා ආකෘතිය (ESCI 360°)",
+              focus: "නිරීක්ෂණය කළ හැකි සේවා ස්ථාන චර්යාවන්",
+              why: "අංශක 360 ප්‍රතිපෝෂණ හරහා ඉගෙන ගත හැකි නායකත්ව පුරුදු (ස්වයං-පාලනය, සහකම්පනය) වර්ධනය කරයි."
+            },
+            {
+              id: "teique",
+              scenario: "වෘත්තීය වෙහෙස (Burnout) සහ ආතති ඔරොත්තු දීමේ පරීක්ෂාව",
+              name: "ගතිලක්ෂණ ආකෘතිය (TEIQue)",
+              focus: "ආත්මීය චිත්තවේගීය ස්වයං-කාර්යක්ෂමතාව",
+              why: "අධික අවිනිශ්චිතතාවයකින් යුත් තනතුරු සඳහා මූලික ආතති දරාගැනීමේ හැකියාව මනිනු ලබයි."
+            }
+          ]
+        },
+        // TAB 2: LIVE SCENARIO SIMULATOR (SINHALA)
+        tab2: {
+          title: "සජීවී තීරණ සිමියුලේටරය (කර්මාන්ත අවස්ථා)",
+          subtitle: "මොඩියුලය 02 හි මහා පරිමාණ, මධ්‍යම පරිමාණ සහ රාජ්‍ය අංශයේ අවස්ථා සඳහා නායකත්ව තීරණ පරීක්ෂා කරන්න.",
+          metricsLabels: { efficiency: "මෙහෙයුම් වේගය", risk: "ඉවත්වීම් / පාඩු අවදානම", trust: "මනෝවිද්‍යාත්මක ආරක්ෂාව" },
+          scenarios: [
+            {
+              id: "enterprise",
+              sector: "මහා පරිමාණ තාක්ෂණ සමාගම ($450M M&A)",
+              title: "සමාගම් ඒකාබද්ධ කිරීමෙන් පසු ඉංජිනේරු ගැටුම",
+              context: "ඉංජිනේරුවන් 320ක් Cloud පද්ධති ඒකාබද්ධ කිරීමේදී ගැටේ; ව්‍යාපෘති වේගය 28%කින් පහත වැටී ඇත.",
+              options: [
+                {
+                  label: "A. දැඩි කාලසීමා දඬුවම් සමඟ ඉහළ සිට පහළට නියෝග පැනවීම",
+                  eff: 55, risk: 85, trust: 22, status: "critical",
+                  feedback: "පීඩනකාරී නායකත්වය නිසා සේවකයින් නිහඬ වන අතර ප්‍රධාන ඉංජිනේරුවන් ඉවත්වීම (19%) වේගවත් වේ."
+                },
+                {
+                  label: "B. චිත්තවේග නම් කිරීම (Affect Labeling) + පැරණි පද්ධති තාර්කිකත්ව වැඩමුළු පැවැත්වීම",
+                  eff: 94, risk: 15, trust: 92, status: "optimal",
+                  feedback: "ප්‍රශස්තයි! සංජානන සහකම්පනය මගින් සහයෝගීතාව 44%කින් සහ වේගය 104% දක්වා ඉහළ නංවයි."
+                },
+                {
+                  label: "C. සියලු දෙනා සතුටු කිරීමට තීරණ ගැනීම දින නියමයක් නොමැතිව කල් දැමීම",
+                  eff: 30, risk: 65, trust: 60, status: "caution",
+                  feedback: "අධික ලිහිල් බව නිසා ගැටුම් මඟ හැරුණද Cloud ඒකාබද්ධ කිරීම අඩපණ වේ."
+                }
+              ]
+            },
+            {
+              id: "sme",
+              sector: "මධ්‍යම පරිමාණ සෞඛ්‍ය සේවා ජාලය (සේවකයින් 145)",
+              title: "වෙහෙසකින් තොරව සායන මෙහෙයුම් පුළුල් කිරීම",
+              context: "රෝගීන් 65%කින් වැඩි වී ඇත. නව අධීක්ෂකවරුන් කනිෂ්ඨ සේවකයින්ට බැණ වදී; අසනීප නිවාඩු දෙගුණ වී ඇත.",
+              options: [
+                {
+                  label: "A. සායනය තුළ හැඟීම් නොපෙන්වා දැඩි 'Poker Face' එකක් පවත්වා ගැනීමට උපදෙස් දීම",
+                  eff: 48, risk: 78, trust: 34, status: "critical",
+                  feedback: "ප්‍රකාශන යටපත් කිරීම හෘද පීඩනය වැඩි කරන අතර සෘණාත්මක චිත්තවේගීය ආසාදනය නතර නොකරයි."
+                },
+                {
+                  label: "B. කණ්ඩායම ආරක්ෂා කිරීමට සියලු සේවක පීඩාවන් අධීක්ෂකවරයා තනිවම භාර ගැනීම",
+                  eff: 42, risk: 80, trust: 68, status: "caution",
+                  feedback: "පාලනයකින් තොර භාවාත්මක සහකම්පනය නිසා සහකම්පන පීඩාව සහ වෘත්තීය වෙහෙස ඇතිවේ."
+                },
+                {
+                  label: "C. තත්පර 60 පෙර-මුර පරීක්ෂාව, පෞද්ගලික ප්‍රති-තක්සේරුව සහ මිනිත්තු 5 ලිහිල් කිරීමේ සැසි",
+                  eff: 89, risk: 18, trust: 91, status: "optimal",
+                  feedback: "ප්‍රශස්තයි! උත්තේජක-ප්‍රතිචාර විසන්ධි කිරීම මගින් නොපැමිණීම් 37%කින් අඩු වී රෝගී තෘප්තිය 89% වේ."
+                }
+              ]
+            },
+            {
+              id: "emerging",
+              sector: "රාජ්‍ය අංශය / නැගී එන වෙළඳපොළ (නිලධාරීන් 400)",
+              title: "නාගරික ඉඩම් ලියාපදිංචි ඩිජිටල් පරිවර්තනය",
+              context: "තත්ත්වය අහිමි වේ යැයි බියෙන් ජ්‍යෙෂ්ඨ ලිපිකරුවන් e-Governance පද්ධතියට විරුද්ධ වේ; ප්‍රමාදය දින 18කි.",
+              options: [
+                {
+                  label: "A. ඔවුන් 'ඩිජිටල් අනුකූලතා විනිශ්චයකරුවන්' ලෙස නම් කිරීම + තරුණ IT නිලධාරීන් සමඟ උපදේශනය",
+                  eff: 92, risk: 12, trust: 90, status: "optimal",
+                  feedback: "ප්‍රශස්තයි! තත්ත්වය අහිමි වීමේ බිය විසඳීම නිසා පද්ධති භාවිතය 92% වී කාලය දින 3.5 දක්වා අඩු වේ."
+                },
+                {
+                  label: "B. ප්‍රමාදයන් සඳහා විධිමත් විනය අනතුරු ඇඟවීම් නිකුත් කිරීම",
+                  eff: 40, risk: 88, trust: 18, status: "critical",
+                  feedback: "බලහත්කාරය නිසා වෘත්තීය සමිති පැමිණිලි සහ මහජන කවුළුවල ප්‍රමාදයන් තවත් උග්‍ර වේ."
+                },
+                {
+                  label: "C. ඔවුන්ගේ බිය නොසලකා අනිවාර්ය තාක්ෂණික මෘදුකාංග පුහුණු පමණක් පැවැත්වීම",
+                  eff: 58, risk: 55, trust: 45, status: "caution",
+                  feedback: "ගැටලුව තාක්ෂණික නොහැකියාව නොව බලය අහිමි වීමේ බියයි; තාක්ෂණික පුහුණුව පමණක් ප්‍රමාණවත් නොවේ."
+                }
+              ]
+            }
+          ]
+        },
+        // TAB 3: DIAGNOSTIC & STRATEGY LAB (SINHALA)
+        tab3: {
+          title: "රෝග විනිශ්චය සහ උපායමාර්ග ඇගයුම්කරුවන්",
+          subtitle: "ගෝල්මන්-බොයැට්සිස් සහ ග්‍රෝස් ආකෘති මත පදනම් වූ තත්‍ය කාලීන චර්යාත්මක දර්ශක සීරුමාරු කරන්න.",
+          calc1: {
+            title: "1. නායකත්ව පරිසරය සහ මනෝවිද්‍යාත්මක ආරක්ෂණ දර්ශකය",
+            desc: "Kestrel වැනි අස්ථාවර නායකත්වය එදිරිව අනුනාදී නායකත්ව ඔරොත්තු දීමේ හැකියාව මනින්න.",
+            sliders: [
+              { id: "selfReg", label: "පූර්ව-ලලාට විරාමය සහ සංජානන ප්‍රති-තක්සේරු වාර ගණන", unit: "%" },
+              { id: "safety", label: "අවදානම් කල්තියා වාර්තා කිරීමේ විවෘතභාවය", unit: "%" },
+              { id: "empathyBal", label: "දයානුකම්පිත සහකම්පන සමතුලිතතාවය", unit: "%" },
+              { id: "coercion", label: "ප්‍රසිද්ධියේ දොස් පැවරීමේ තීව්‍රතාවය (ප්‍රතිලෝම)", unit: "%" }
+            ],
+            states: {
+              optimal: { label: "අනුනාදී ආයතනික පරිසරය (ප්‍රශස්ත)", action: "සැඟවුණු පාඩු වළක්වා ගැනීමට දොස් නොපවරන මූල-හේතු විශ්ලේෂණ සහ අවදානම් කල්තියා වාර්තා කිරීම අගය කරන්න." },
+              caution: { label: "ආරක්ෂාකාරී අනුකූලතාව (අවධානය)", action: "KPI රැස්වීම්වලට පෙර ප්‍රකාශන යටපත් කිරීම වෙනුවට චිත්තවේග නම් කිරීම (Affect Labeling) භාවිතා කරන්න." },
+              critical: { label: "බිය මත පදනම් වූ පරිසරය (අවදානම්)", action: "ක්ෂණික මැදිහත්වීම: ප්‍රසිද්ධ විවේචන නවත්වන්න, අංශක 360 ESCI සමාලෝචනයක් කර බාහිර ප්‍රමාදයන් වෙන් කරන්න." }
+            }
+          },
+          calc2: {
+            title: "2. සහකම්පන පීඩාව එදිරිව දයානුකම්පිත සැලකිල්ල මාපකය",
+            desc: "අධික ආතති සේවා ස්ථාන සහයෝගයේදී කළමනාකරුවන්ගේ වෘත්තීය වෙහෙස අවදානම ඇගයීම.",
+            sliders: [
+              { id: "cogTake", label: "සංජානන දෘෂ්ටිකෝණ පැහැදිලි බව", unit: "%" },
+              { id: "boundaries", label: "භූමිකා සහ EAP උපදේශන යොමු කිරීමේ සීමා විනය", unit: "%" },
+              { id: "contagion", label: "පාලනයකින් තොර චිත්තවේගීය ආසාදනය අවශෝෂණය (අවදානම)", unit: "%" }
+            ],
+            states: {
+              optimal: { label: "දයානුකම්පිත සඵලතාවය (ප්‍රශස්ත)", action: "තිරසාර සහයෝගය සක්‍රීයයි: ආරක්ෂිත චිත්තවේගීය සීමාවන් සමඟ ඉහළ අවබෝධයක් පවතී." },
+              caution: { label: "සහකම්පන වෙහෙස නැඹුරුව (අවධානය)", action: "සේවා මුරය අවසානයේ මිනිත්තු 5ක ලිහිල් කිරීමේ සැසි ආරම්භ කර සායනික EAP යොමු කිරීම් පැහැදිලි කරන්න." },
+              critical: { label: "උග්‍ර සහකම්පන පීඩාව (අවදානම්)", action: "ඉහළ Burnout අවදානමක්: කළමනාකරු සේවක පීඩාව තමාගේ කරගෙන ඇත. වහාම වැඩ බර සමතුලිත කරන්න." }
+            }
+          }
+        },
+        // TAB 4: SYSTEM & WORKFLOW VISUALIZER (SINHALA)
+        tab4: {
+          title: "හේතු සහ ඵල පද්ධති දර්ශකය",
+          subtitle: "සාම්ප්‍රදායික ආවේගශීලී ප්‍රතික්‍රියා සහ මොඩියුලය මත පදනම් වූ ව්‍යුහගත EQ පාලනය සසඳන්න.",
+          toggleLegacy: "සාම්ප්‍රදායික / ආවේගශීලී ප්‍රවේශය",
+          toggleStructured: "මොඩියුල-පාදක EQ පද්ධතිය",
+          legacy: {
+            badge: "අසංගත ලූපය (ඉහළ සැඟවුණු පිරිවැය)",
+            nodes: [
+              { stage: "1. උත්තේජකය", title: "3% වරාය රේගු ප්‍රමාදය", detail: "බාහිර ප්‍රමාදයක් නිසා ශීතාගාර KPI ඉලක්කය මඟ හැරේ." },
+              { stage: "2. ස්නායු මාර්ගය", title: "Low-Road ඇමිඩ්ඩලා පැහැරගැනීම", detail: "කෝටිසෝල් වැඩි වී COO ගේ විධායක තීක්ෂ්ණ බුද්ධිය අඩපණ වේ." },
+              { stage: "3. චර්යාව", title: "ප්‍රසිද්ධ අවමානය සහ මධ්‍යම රාත්‍රී ඊමේල්", detail: "සෘණාත්මක චිත්තවේගීය ආසාදනය අධ්‍යක්ෂවරුන්ට පැතිරේ." },
+              { stage: "4. බාධකය", title: "අවදානම් සැඟවීමේ සංස්කෘතිය", detail: "අවමානයෙන් බේරීමට කාර්ය මණ්ඩලය කුඩා ශීතකරණ දෝෂ සඟවයි." }
+            ],
+            metrics: [
+              { label: "Q2 භාණ්ඩ නරක් වීමේ පාඩුව", value: "$180,000 පාඩුව", bad: true },
+              { label: "ආරක්ෂණ සමීක්ෂණ ලකුණු", value: "31% (-43 pts)", bad: true },
+              { label: "ජ්‍යෙෂ්ඨ අධ්‍යක්ෂ රඳවා ගැනීම", value: "ඉල්ලා අස්වීම් 2", bad: true }
+            ]
+          },
+          structured: {
+            badge: "අනුනාදී ලූපය (තිරසාර වේගය)",
+            nodes: [
+              { stage: "1. උත්තේජකය", title: "3% වරාය රේගු ප්‍රමාදය", detail: "පෙ.ව. 7:30 දත්ත පුවරුවේ බාහිර වෙනස සටහන් වේ." },
+              { stage: "2. ස්නායු මාර්ගය", title: "High-Road චිත්තවේග නම් කිරීම", detail: "COO තම කාංසාව හඳුනාගෙන විරාමයක් ගෙන ප්‍රති-තක්සේරු කරයි." },
+              { stage: "3. චර්යාව", title: "දොස් නොපවරන විශ්ලේෂණය + 1:1 පුහුණුව", detail: "බාහිර වරාය ප්‍රමාදයන් අභ්‍යන්තර මෙහෙයුම්වලින් වෙන් කරයි." },
+              { stage: "4. උත්ප්‍රේරකය", title: "කල්තියා අවදානම් වාර්තා ඇගයීම", detail: "තාක්ෂණික ශිල්පීන් කුඩා ශීතකරණ වෙනස්කම් වහාම වාර්තා කරයි." }
+            ],
+            metrics: [
+              { label: "වළක්වා ගත් පාඩුව", value: "$180,000 ඉතිරි විය", bad: false },
+              { label: "ආරක්ෂණ සමීක්ෂණ ලකුණු", value: "89% (+58 pts)", bad: false },
+              { label: "මෙහෙයුම් වේගය", value: "104% මට්ටම", bad: false }
+            ]
+          }
+        },
+        // TAB 5: AI WORKPLACE AUGMENTATION LAB (SINHALA)
+        tab5: {
+          title: "AI සේවා ස්ථාන විද්‍යාගාරය (අනාගත වැඩබිම)",
+          subtitle: "EQ රෝග විනිශ්චය සහ නායකත්ව සන්නිවේදනය AI මගින් වැඩිදියුණු වන ආකාරය සහ මානව විගණනය අත්විඳින්න.",
+          compareTitle: "භූමිකා පරිවර්තනය: සාම්ප්‍රදායික එදිරිව AI-සහායක ක්‍රියාත්මක කිරීම",
+          beforeLabel: "සාම්ප්‍රදායික ක්‍රමය",
+          afterLabel: "AI-සහායක ක්‍රමය",
+          comparison: [
+            {
+              metric: "අංශක 360 ESCI ප්‍රතිපෝෂණ විශ්ලේෂණය",
+              before: "අදහස් 150ක් අතින් වර්ග කිරීමට සති 3ක් ගතවේ; පුද්ගලික නැඹුරුතා ඇතිවිය හැක.",
+              after: "මිනිත්තු 4කින් තේමා වර්ග කරයි; HR කාලයෙන් 90%ක් 1:1 විධායක පුහුණුවට යොදවයි.",
+              gain: "88% කාලය ඉතිරිය"
+            },
+            {
+              metric: "අර්බුදකාරී අවස්ථා සන්නිවේදනය",
+              before: "ඇමිඩ්ඩලා පීඩනය යටතේ ලියන බැවින් දැඩි වචන භාවිතා වීමේ අවදානම වැඩිය.",
+              after: "යැවීමට පෙර තත්‍ය කාලීන AI ස්වර විගණනය මගින් බිය ගන්වන වචන හඳුනා ගනී.",
+              gain: "3.2x පැහැදිලි බව"
+            },
+            {
+              metric: "වෘත්තීය වෙහෙස (Burnout) හඳුනාගැනීම",
+              before: "හඳුනා ගන්නේ සේවකයින් ඉල්ලා අස්වීමෙන් හෝ $180K පාඩුවකින් පසුවය.",
+              after: "සමීක්ෂණ සංඥා මගින් කල්තියා දයානුකම්පිත සාකච්ඡා සඳහා අනතුරු අඟවයි.",
+              gain: "කල්තියා හඳුනාගැනීම"
+            }
+          ],
+          sandboxTitle: "අන්තර්ක්‍රියාකාරී AI විමසුම් සහ ප්‍රතිදාන මැදිරිය",
+          selectTaskLabel: "1. සේවා ස්ථාන කාර්යය තෝරන්න",
+          toneLabel: "2. සන්නිවේදන රාමුව",
+          focusLabel: "3. න්‍යායාත්මක පදනම",
+          runBtn: "AI අනුකරණය ක්‍රියාත්මක කරන්න",
+          updatedTag: "කෙටුම්පත සකසන ලදී",
+          outputHeader: "අනුකරණය කළ AI කෙටුම්පත",
+          auditHeader: "මානව විවේචනාත්මක විගණන ලැයිස්තුව (සත්‍යාපනය කිරීමට ක්ලික් කරන්න)",
+          auditCompleteMsg: "සියලුම මානව ආරක්ෂණ පියවර සත්‍යාපනය කර ඇත!",
+          tones: ["පුහුණුකාරී නායකත්වය", "සමනය සහ සහකම්පනය", "දොස් නොපවරන මූල-හේතු"],
+          focuses: ["ගෝල්මන් සිව්-ක්ෂේත්‍ර", "ග්‍රෝස් ප්‍රති-තක්සේරුව", "ස්නායු-විවිධත්ව ආචාරධර්ම"],
+          tasks: [
+            {
+              id: "kestrel_reset",
+              name: "Kestrel Logistics: COO මනෝවිද්‍යාත්මක ආරක්ෂණ පණිවිඩය",
+              promptPreview: "පෙර ප්‍රසිද්ධ විවේචන පිළිගනිමින් සහ අවදානම් කල්තියා වාර්තා කිරීම අගය කරමින් COO මාකස් වැන්ස් වෙනුවෙන් පණිවිඩයක් සකසන්න.",
+              outputs: {
+                "පුහුණුකාරී නායකත්වය": "විෂය: මෙහෙයුම් අවදානම් එක්ව හඳුනාගැනීමේ නව ප්‍රවේශය\n\nකණ්ඩායම වෙත — පසුගිය දින 90 තුළ ශීතාගාර ඉලක්ක පිළිබඳ මගේ හදිසි පීඩනය ප්‍රසිද්ධ විවේචන බවට පත්වීමෙන් අපගේ විශ්වාසයට හානි විය. ඉහළ ප්‍රමිතීන් සඳහා අවශ්‍ය වන්නේ නිහඬතාවය නොව අවදානම් කල්තියා පෙන්වා දීමයි. සඳුදා සිට බාහිර වරාය ප්‍රමාදයන් වෙනම මනිනු ලබන අතර, දෝෂ කල්තියා වාර්තා කරන ශිල්පීන් සතිපතා ඇගයීමට ලක් කෙරේ.",
+                "සමනය සහ සහකම්පනය": "විෂය: පළමුව සවන් දීම — අපගේ මධ්‍යස්ථාන හවුල්කාරිත්වය ශක්තිමත් කිරීම\n\nකණ්ඩායම වෙත — මගේ පසුගිය KPI සමාලෝචන නිසා ගැටලු ඉදිරිපත් කිරීම අනාරක්ෂිත යැයි හැඟෙන පරිසරයක් නිර්මාණය වූ බව මම පිළිගනිමි. එය අදින් අවසන් වේ. ඔබගේ ප්‍රායෝගික දැනුම අපගේ ශීතාගාර දාමය ආරක්ෂා කරයි. මෙම සතියේ මම මධ්‍යස්ථාන හතරේම විවෘත සවන්දීමේ සැසි පවත්වමි.",
+                "දොස් නොපවරන මූල-හේතු": "විෂය: නව ක්‍රමවේදය — දොස් නොපවරන මූල-හේතු විශ්ලේෂණය\n\nකණ්ඩායම වෙත — Q2 භාණ්ඩ නරක් වීමේ පාඩු විශ්ලේෂණය කිරීමේදී පෙනී ගියේ අවමානයට ඇති බිය නිසා කුඩා දෝෂ වාර්තා කිරීම ප්‍රමාද වූ බවයි. වහාම ක්‍රියාත්මක වන පරිදි පෙ.ව. 7:30 රැස්වීම් පුද්ගලයින්ට දොස් පැවරීම වෙනුවට පද්ධතිමය විසඳුම් කෙරෙහි පමණක් යොමු වේ."
+              },
+              audits: [
+                "ව්‍යාජ සහකම්පන පරීක්ෂාව: වචන පමණක් නොව සැබෑ KPI දඬුවම් ක්‍රමය වෙනස් වන බව තහවුරු කරන්න.",
+                "සංස්කෘතික සහ ස්නායු-විවිධත්ව ඇස: රැස්වීම්වලදී කතා කිරීමට වඩා ලිඛිතව දෝෂ වාර්තා කිරීමට කැමති නිහඬ සේවකයින්ට අසාධාරණයක් නොවන බව තහවුරු කරන්න.",
+                "පෞද්ගලිකත්වය ආරක්ෂා කිරීම: ප්‍රසිද්ධ පණිවිඩය තුළ ප්‍රියා නායර්ගේ නම සඳහන් කිරීමෙන් වළකින්න."
+              ]
+            },
+            {
+              id: "esci_debrief",
+              name: "අංශක 360 ESCI සමාලෝචනය සහ පුහුණු සැලැස්ම",
+              promptPreview: "පීඩනකාරී නායකත්වය සහ හැඟීම් යටපත් කිරීම පෙන්වන නව සායන අධීක්ෂකවරයෙකු සඳහා සැලැස්මක් සකසන්න.",
+              outputs: {
+                "පුහුණුකාරී නායකත්වය": "ESCI විනිශ්චය සාරාංශය: ඉහළ සායනික කැපවීමක් ඇතත් අධික රෝගී තදබදයේදී චිත්තවේගීය ස්වයං-පාලනය අඩු වේ.\n\nදින 30 ක්‍රියාකාරී සැලැස්ම:\n1. සේවා මුරයට පෙර තත්පර 60ක ශාරීරික පරීක්ෂාව.\n2. ප්‍රසිද්ධ විවේචන වෙනුවට පෞද්ගලික සංජානන ප්‍රති-තක්සේරු සාකච්ඡා.\n3. සතිපතා ආරක්ෂණ සමීක්ෂණ නිරීක්ෂණය.",
+                "සමනය සහ සහකම්පනය": "ESCI වර්ධන සටහන: ඔබගේ සායනික කැපවීම ඉතා අගය කොට සලකන නමුත්, කාර්යබහුල වේලාවන්හි ඇතිවන ආතතිය කනිෂ්ඨ ශිල්පීන් වෙත සංක්‍රමණය වේ. උත්තේජක-ප්‍රතිචාර විසන්ධි කිරීම පුහුණු කිරීමෙන් රෝගී තෘප්තිය සහ ඔබේ මානසික ශක්තිය ආරක්ෂා කරගත හැකිය.",
+                "දොස් නොපවරන මූල-හේතු": "පද්ධතිමය විගණනය: පෙ.ව. 10 සිට ප.ව. 1 දක්වා රෝගීන් 40/පැයට ඉක්මවන විට ආතතිය උපරිම වේ. නිර්දේශය: පුද්ගලික පුහුණුව සමඟ මිනිත්තු 5ක මධ්‍ය-මුර ලිහිල් කිරීමේ සැසියක් හඳුන්වා දෙන්න."
+              },
+              audits: [
+                "AI මනඃකල්පිත දත්ත පරීක්ෂාව: සැබෑ 360° ප්‍රතිපෝෂණවල නොමැති සායනික දෝෂ ප්‍රතිශත AI මගින් නිර්මාණය කර නොමැති බව තහවුරු කරන්න.",
+                "සීමා පරීක්ෂාව: නායකත්ව පුහුණුව සහ සායනික උපදේශනය වෙන් කරන්න — උග්‍ර වෙහෙස සඳහා EAP උපදේශකයින් වෙත යොමු කරන්න.",
+                "නිර්නාමිකභාවය: කුඩා කණ්ඩායම්වල අදහස් දැක්වූ සේවකයින් හඳුනාගත හැකි වාක්‍ය ඉවත් කරන්න."
+              ]
+            },
+            {
+              id: "policy_bias",
+              name: "ස්නායු-විවිධත්ව හිතකාමී EQ ඇගයුම් විගණනය",
+              promptPreview: "ස්නායු-විවිධත්වයෙන් යුත් හෝ දේශීය සංස්කෘතික සන්නිවේදන ශෛලීන්ට අසාධාරණයක් නොවන පරිදි HR EQ නිර්ණායක සංශෝධනය කරන්න.",
+              outputs: {
+                "පුහුණුකාරී නායකත්වය": "නිර්ණායක සංශෝධනය: 'නිරන්තර අක්ෂි සම්බන්ධතාවය සහ බාහිර උද්යෝගය' වැනි ආත්මීය ලක්ෂණ වෙනුවට 'පැහැදිලි, ගෞරවනීය ප්‍රතිපෝෂණ ලබා දීම සහ අන් අයගේ අදහස්වලට සක්‍රීයව සවන් දීම' යන චර්යාත්මක ප්‍රතිඵල යොදන්න.",
+                "සමනය සහ සහකම්පනය": "ඇතුළත් කරගැනීමේ ආරක්ෂණය: ඉහළ EQ සඳහා බාහිර කලබලකාරී ප්‍රදර්ශනය අවශ්‍ය නොවේ. සන්සුන් චිත්තවේගීය සංයමය සහ ලිඛිත පරාවර්තනය උසස් ස්වයං-නියාමනයක් ලෙස පිළිගන්න.",
+                "දොස් නොපවරන මූල-හේතු": "පාලන ආරක්ෂණය: දරාගත නොහැකි වැඩ බර පිළිබඳ සේවකයින්ගේ සාධාරණ පැමිණිලි යටපත් කිරීමට 'අඩු EQ' ලේබලය භාවිතා කිරීම තහනම් කරන්න."
+              },
+              audits: [
+                "දේශීය සංස්කෘතික ගැලපීම: ශ්‍රී ලාංකික සහ දකුණු ආසියාතික ගෞරවනීය සන්නිවේදන සම්මතයන්ට ගැලපෙන බව තහවුරු කරන්න.",
+                "අවභාවිතය වැළැක්වීම: සාධාරණ වෘත්තීය දුක්ගැනවිලි නිහඬ කිරීමට EQ භාවිතා නොවන බවට වගබලා ගන්න.",
+                "මනෝමිතික වලංගුභාවය: බඳවා ගැනීම් සඳහා MSCEIT/TEIQue භාවිතා කරන්න."
+              ]
+            }
+          ]
+        },
+        // TAB 6: EXECUTIVE READINESS & SEMINAR CHALLENGE (SINHALA)
+        tab6: {
+          title: "විධායක සූදානම සහ සම්මන්ත්‍රණ අභියෝගය",
+          subtitle: "CPCS මොඩියුලය 02 සම්මන්ත්‍රණ ප්‍රශ්න 5 සමඟ ඔබේ දැනුම පරීක්ෂා කර ප්‍රායෝගික ප්‍රගතිය නිරීක්ෂණය කරන්න.",
+          trackerTitle: "සජීවී ප්‍රායෝගික සම්පූර්ණ කිරීමේ දර්ශකය",
+          trackerItems: [
+            { key: "map", label: "න්‍යාය සිතියම ගවේෂණය කළා" },
+            { key: "sim", label: "කර්මාන්ත අවස්ථා 3 අනුකරණය කළා" },
+            { key: "diag", label: "රෝග විනිශ්චය මාපක පරීක්ෂා කළා" },
+            { key: "flow", label: "පද්ධති හේතු-ඵල සංසන්දනය කළා" },
+            { key: "ai", label: "AI විද්‍යාගාරය සහ විගණනය ක්‍රියාත්මක කළා" },
+            { key: "exec", label: "විධායක අභියෝග සත්‍යාපනය කළා" }
+          ],
+          revealBtn: "විධායක පිළිතුර පෙන්වන්න",
+          hideBtn: "පිළිතුර සඟවන්න",
+          yourPickLabel: "පළමුව ඔබේ උපායමාර්ගික පිළිතුර තෝරන්න:",
+          benchmarkLabel: "CPCS විධායක ආදර්ශ විසඳුම:",
+          challenges: [
+            {
+              id: "q1",
+              tag: "ස්නායු-ජීවවිද්‍යාව (GROSS MODEL)",
+              question: "අර්බුදයකදී අධ්‍යක්ෂවරයෙකු අභ්‍යන්තරව කෝපයෙන් සිටියද බාහිරව 'Poker Face' එකක් පවත්වා ගනී. මෙය අසාර්ථක වන්නේ ඇයි?",
+              options: [
+                "ප්‍රකාශන යටපත් කිරීම හෘද පීඩනය වැඩි කර, PFC මතකය වැය කර, ක්ෂුද්‍ර ඉරියව් හරහා අව්‍යාජ නොවන බව හඟවයි.",
+                "Poker face පවත්වා ගැනීමෙන් කෝටිසෝල් සම්පූර්ණයෙන් නැති වී චිත්තවේගීය ආසාදනය වළකී."
+              ],
+              correctIndex: 0,
+              benchmark: "ජේම්ස් ග්‍රෝස්ගේ ආකෘතියට අනුව, ප්‍රකාශන යටපත් කිරීම කායික ආතතිය වැඩි කර සංකීර්ණ තීරණ ගැනීම අඩපණ කරයි. ඒ වෙනුවට සංජානන ප්‍රති-තක්සේරුව (Cognitive Reappraisal) කල්තියා තර්ජනය ප්‍රති-රාමුගත කර විශ්වාසය රකී."
+            },
+            {
+              id: "q2",
+              tag: "මනෝමිතික ආකෘති තේරීම",
+              question: "HR අධ්‍යක්ෂවරයෙකුට (A) අර්බුද-උපදේශන ඒකකයකට බඳවා ගැනීමට සහ (B) විධායක පුහුණුවට EQ මෙවලම් අවශ්‍යයි. සුදුසු කුමක්ද?",
+              options: [
+                "බඳවා ගැනීමට ESCI සහ පුහුණුවට MSCEIT භාවිතා කිරීම.",
+                "බඳවා ගැනීමට Ability (MSCEIT) හෝ Trait (TEIQue) භාවිතා කර, විධායක පුහුණුවට Mixed-Competency (ESCI 360°) භාවිතා කිරීම."
+              ],
+              correctIndex: 1,
+              benchmark: "බඳවා ගැනීමේදී ස්වයං-වාර්තා පරීක්ෂණ ව්‍යාජ ලෙස පිරවිය හැකි බැවින් MSCEIT හෝ TEIQue සුදුසු වේ. විධායක පුහුණුව සඳහා ඉගෙන ගත හැකි නායකත්ව චර්යාවන් මනින ESCI 360° වඩාත් සුදුසුය."
+            },
+            {
+              id: "q3",
+              tag: "සහකම්පන සීමාවන්",
+              question: "සායන කළමනාකරුවෙකු සෑම හෙදියකගේම කාංසාව තමාගේම කර ගැනීම නිසා දැඩි වෙහෙසට පත්වී ඇත. මෙහිදී සිදුවී ඇත්තේ කුමක්ද?",
+              options: [
+                "දයානුකම්පිත සහකම්පනය වැඩි වීම නිසා තවදුරටත් චිත්තවේගීයව බැඳීම අවශ්‍ය වීම.",
+                "පාලනයකින් තොර භාවාත්මක සහකම්පනය නිසා 'සහකම්පන පීඩාව' (Empathic Distress) ඇතිවීම; EAP යොමු කිරීමේ සීමා අවශ්‍ය වේ."
+              ],
+              correctIndex: 1,
+              benchmark: "දර්පණ නියුරෝන හරහා අනෙකාගේ වේදනාව පාලනයකින් තොරව අවශෝෂණය කිරීමෙන් සහකම්පන පීඩාව ඇතිවේ. කළමනාකරුවන් මූලික සහය සහ වැඩ බර පාලනය ලබා දී, සායනික ගැටලු EAP උපදේශකයින් වෙත යොමු කළ යුතුය."
+            },
+            {
+              id: "q4",
+              tag: "KESTREL සිද්ධි විනිශ්චය",
+              question: "COO මාකස් වැන්ස්ගේ ස්වයං-දැනුවත්භාවය අඩු වීම ඩොලර් 180,000ක ශීතාගාර පාඩුවට සෘජුවම හේතු වූයේ කෙසේද?",
+              options: [
+                "අධ්‍යක්ෂ මණ්ඩලය පිළිබඳ ඔහුගේ බිය ඇමිඩ්ඩලා පැහැරගැනීම් සහ ප්‍රසිද්ධ අවමානයට හේතු වූ අතර, කාර්ය මණ්ඩලය කුඩා දෝෂ සඟවා තබා ගත්තේය.",
+                "ඔහු ගබඩා KPI ප්‍රමිතීන් අධික ලෙස ලිහිල් කළ බැවින් සේවකයින් නොසැලකිලිමත් විය."
+              ],
+              correctIndex: 0,
+              benchmark: "සෘණාත්මක චිත්තවේගීය ආසාදනය නිසා බිය මත පදනම් වූ පරිසරයක් (ආරක්ෂාව 74% → 31%) ඇති විය. අවමානයෙන් බේරීමට කළමනාකරුවන් කුඩා දෝෂ සැඟවීම නිසා $180K පාඩුවක් සිදු විය. විසඳුම: විවෘත පිළිගැනීම + කල්තියා අවදානම් වාර්තා ඇගයීම."
+            },
+            {
+              id: "q5",
+              tag: "ආචාරධර්ම සහ ස්නායු-විවිධත්වය",
+              question: "ස්නායු-විවිධත්වයෙන් යුත් හෝ සංස්කෘතික සංයමය අගය කරන සේවකයින්ට EQ රාමු මගින් අසාධාරණයක් වීම වළක්වන්නේ කෙසේද?",
+              options: [
+                "සියලුම අංශවල නිරන්තර අක්ෂි සම්බන්ධතාවය සහ බාහිර උද්යෝගය අනිවාර්ය කිරීම.",
+                "ශෛලීය අනුකූලතාවය මත නොව ගෞරවය, පැහැදිලි බව සහ සක්‍රීය සවන්දීම වැනි චර්යාත්මක ප්‍රතිඵල මත ඇගයීම."
+              ],
+              correctIndex: 1,
+              benchmark: "බටහිර-කේන්ද්‍රීය සමාජ සම්මතයන් ස්නායු-විවිධත්ව පුද්ගලයින්ට හෝ සංයමය අගය කරන සංස්කෘතීන්ට අවාසිදායක විය හැකිය. සදාචාරාත්මක පාලනය EQ චර්යාත්මක ප්‍රතිඵල මත පදනම් කරන අතර සාධාරණ වැඩ බර පැමිණිලි යටපත් කිරීමට එය භාවිතා නොකරයි."
+            }
+          ]
+        }
+      }
+    };
+
+    // =========================================================================
+    // MAIN APPLICATION COMPONENT
+    // =========================================================================
+    function App() {
+      const STORAGE_KEY = "obisl_cpcs_m02_lab_v1";
+
+      // Load initial state from localStorage
+      const loadState = () => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {
+          console.warn("Storage unavailable", e);
+        }
+        return null;
+      };
+
+      const initial = loadState();
+
+      const [lang, setLang] = useState(initial?.lang || "en");
+      const [activeTab, setActiveTab] = useState(initial?.activeTab || "map");
+      const [briefOpen, setBriefOpen] = useState(initial?.briefOpen !== undefined ? initial.briefOpen : true);
+      
+      // Tab 1 state
+      const [selectedNodeId, setSelectedNodeId] = useState(initial?.selectedNodeId || "neuro");
+      const [selectedTriggerId, setSelectedTriggerId] = useState(initial?.selectedTriggerId || "t1");
+      const [reframeActive, setReframeActive] = useState(initial?.reframeActive || false);
+      const [selectedParadigmId, setSelectedParadigmId] = useState(initial?.selectedParadigmId || "msceit");
+      
+      // Tab 2 state (Scenario Simulator choices)
+      const [simChoices, setSimChoices] = useState(initial?.simChoices || {});
+      
+      // Tab 3 state (Diagnostic Calculators)
+      const [calc1Vals, setCalc1Vals] = useState(initial?.calc1Vals || { selfReg: 40, safety: 31, empathyBal: 45, coercion: 80 });
+      const [calc2Vals, setCalc2Vals] = useState(initial?.calc2Vals || { cogTake: 65, boundaries: 50, contagion: 70 });
+      
+      // Tab 4 state (System Visualizer)
+      const [flowMode, setFlowMode] = useState(initial?.flowMode || "legacy");
+      
+      // Tab 5 state (AI Augmentation Lab)
+      const [aiTaskId, setAiTaskId] = useState(initial?.aiTaskId || "kestrel_reset");
+      const [aiToneIdx, setAiToneIdx] = useState(initial?.aiToneIdx || 0);
+      const [aiFocusIdx, setAiFocusIdx] = useState(initial?.aiFocusIdx || 0);
+      const [aiRunCount, setAiRunCount] = useState(initial?.aiRunCount || 0);
+      const [aiGenerating, setAiGenerating] = useState(false);
+      const [checkedAudits, setCheckedAudits] = useState(initial?.checkedAudits || {});
+
+      // Tab 6 state (Executive Readiness)
+      const [quizAnswers, setQuizAnswers] = useState(initial?.quizAnswers || {});
+      const [revealedBenchmarks, setRevealedBenchmarks] = useState(initial?.revealedBenchmarks || {});
+
+      // Completion Tracker Flags
+      const [completedLabs, setCompletedLabs] = useState(initial?.completedLabs || {
+        map: true,
+        sim: false,
+        diag: false,
+        flow: false,
+        ai: false,
+        exec: false
+      });
+
+      const [toastMsg, setToastMsg] = useState("");
+
+      // Persist to localStorage
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            lang, activeTab, briefOpen, selectedNodeId, selectedTriggerId, reframeActive, selectedParadigmId,
+            simChoices, calc1Vals, calc2Vals, flowMode, aiTaskId, aiToneIdx, aiFocusIdx,
+            aiRunCount, checkedAudits, quizAnswers, revealedBenchmarks, completedLabs
+          }));
+        } catch (e) {
+          console.warn("Could not persist state", e);
+        }
+      }, [lang, activeTab, briefOpen, selectedNodeId, selectedTriggerId, reframeActive, selectedParadigmId, simChoices, calc1Vals, calc2Vals, flowMode, aiTaskId, aiToneIdx, aiFocusIdx, aiRunCount, checkedAudits, quizAnswers, revealedBenchmarks, completedLabs]);
+
+      const t = CONTENT[lang];
+
+      const showToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(""), 2800);
+      };
+
+      const handleResetProgress = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        setSelectedTriggerId("t1");
+        setReframeActive(false);
+        setSelectedParadigmId("msceit");
+        setSimChoices({});
+        setCalc1Vals({ selfReg: 40, safety: 31, empathyBal: 45, coercion: 80 });
+        setCalc2Vals({ cogTake: 65, boundaries: 50, contagion: 70 });
+        setFlowMode("legacy");
+        setAiRunCount(0);
+        setCheckedAudits({});
+        setQuizAnswers({});
+        setRevealedBenchmarks({});
+        setCompletedLabs({ map: true, sim: false, diag: false, flow: false, ai: false, exec: false });
+        showToast(t.header.confirmReset);
+      };
+
+      const handlePrint = () => {
+        try {
+          window.print();
+        } catch (e) {
+          showToast("Use Ctrl+P / Cmd+P to export PDF.");
+        }
+      };
+
+      // Mark lab milestones automatically
+      const handleSelectNode = (id) => {
+        setSelectedNodeId(id);
+        setCompletedLabs(prev => ({ ...prev, map: true }));
+      };
+
+      const handleSimSelect = (scenarioId, optionIdx) => {
+        const updated = { ...simChoices, [scenarioId]: optionIdx };
+        setSimChoices(updated);
+        if (Object.keys(updated).length >= 3) {
+          setCompletedLabs(prev => ({ ...prev, sim: true }));
+        }
+      };
+
+      const handleCalc1Change = (key, val) => {
+        setCalc1Vals(prev => ({ ...prev, [key]: Number(val) }));
+        setCompletedLabs(prev => ({ ...prev, diag: true }));
+      };
+
+      const handleCalc2Change = (key, val) => {
+        setCalc2Vals(prev => ({ ...prev, [key]: Number(val) }));
+        setCompletedLabs(prev => ({ ...prev, diag: true }));
+      };
+
+      const handleFlowToggle = (mode) => {
+        setFlowMode(mode);
+        setCompletedLabs(prev => ({ ...prev, flow: true }));
+      };
+
+      const handleRunAi = () => {
+        setAiGenerating(true);
+        setTimeout(() => {
+          setAiGenerating(false);
+          setAiRunCount(c => c + 1);
+          setCompletedLabs(prev => ({ ...prev, ai: true }));
+          showToast(t.tab5.updatedTag);
+        }, 320);
+      };
+
+      const toggleAuditCheck = (taskId, idx) => {
+        const key = `${taskId}_${idx}`;
+        setCheckedAudits(prev => ({ ...prev, [key]: !prev[key] }));
+        setCompletedLabs(prev => ({ ...prev, ai: true }));
+      };
+
+      const handleQuizSelect = (qId, optIdx) => {
+        setQuizAnswers(prev => ({ ...prev, [qId]: optIdx }));
+      };
+
+      const toggleBenchmark = (qId) => {
+        const next = { ...revealedBenchmarks, [qId]: !revealedBenchmarks[qId] };
+        setRevealedBenchmarks(next);
+        if (Object.values(next).filter(Boolean).length >= 3) {
+          setCompletedLabs(prev => ({ ...prev, exec: true }));
+        }
+      };
+
+      // Diagnostic Calculator Computations
+      const climateScore = useMemo(() => {
+        const raw = (calc1Vals.selfReg * 0.3) + (calc1Vals.safety * 0.3) + (calc1Vals.empathyBal * 0.2) + ((100 - calc1Vals.coercion) * 0.2);
+        return Math.round(raw);
+      }, [calc1Vals]);
+
+      const climateStatus = useMemo(() => {
+        if (climateScore >= 72) return { level: "optimal", color: "emerald", data: t.tab3.calc1.states.optimal };
+        if (climateScore >= 46) return { level: "caution", color: "amber", data: t.tab3.calc1.states.caution };
+        return { level: "critical", color: "rose", data: t.tab3.calc1.states.critical };
+      }, [climateScore, t]);
+
+      const empathyEfficacyScore = useMemo(() => {
+        const raw = (calc2Vals.cogTake * 0.35) + (calc2Vals.boundaries * 0.35) + ((100 - calc2Vals.contagion) * 0.30);
+        return Math.round(raw);
+      }, [calc2Vals]);
+
+      const empathyStatus = useMemo(() => {
+        if (empathyEfficacyScore >= 70) return { level: "optimal", color: "emerald", data: t.tab3.calc2.states.optimal };
+        if (empathyEfficacyScore >= 45) return { level: "caution", color: "amber", data: t.tab3.calc2.states.caution };
+        return { level: "critical", color: "rose", data: t.tab3.calc2.states.critical };
+      }, [empathyEfficacyScore, t]);
+
+      const completedCount = Object.values(completedLabs).filter(Boolean).length;
+      const currentTabIndex = t.tabs.findIndex(tab => tab.id === activeTab);
+      const prevTab = currentTabIndex > 0 ? t.tabs[currentTabIndex - 1] : null;
+      const nextTab = currentTabIndex < t.tabs.length - 1 ? t.tabs[currentTabIndex + 1] : null;
+
+      const switchTabAndScroll = (tabId) => {
+        setActiveTab(tabId);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      return (
+        <div className={`min-h-screen bg-slate-950 text-slate-100 relative pb-24 lg:pb-10 selection:bg-emerald-500/30 selection:text-emerald-200 ${lang === "si" ? "mode-sinhala" : "font-sans"}`}>
+          
+          {/* Ambient Glow Orbs */}
+          <div className="fixed inset-0 overflow-hidden pointer-events-none no-print">
+            <div className="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl animate-glow"></div>
+            <div className="absolute top-1/3 -right-32 w-96 h-96 bg-sky-500/15 rounded-full blur-3xl animate-glow" style={{ animationDelay: "4s" }}></div>
+          </div>
+
+          {/* Toast Notification */}
+          {toastMsg && (
+            <div className="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto sm:right-6 z-50 bg-slate-900 border border-emerald-500/50 text-emerald-300 px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-semibold flex items-center justify-center sm:justify-start gap-2 no-print">
+              <Icons.CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{toastMsg}</span>
+            </div>
+          )}
+
+          {/* =================================================================
+              TOP STICKY HEADER
+          ================================================================== */}
+          <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 no-print">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+              {/* Left: Branding + Module Title */}
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-slate-950 font-extrabold shadow-lg shadow-emerald-500/20 shrink-0">
+                  <Icons.Brain className="w-5 h-5 sm:w-6 sm:h-6" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-emerald-400">
+                      {t.header.campus}
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-sky-400 border border-slate-700">
+                      {t.header.moduleCode}
+                    </span>
+                  </div>
+                  <h1 className="text-xs sm:text-base font-bold text-slate-100 leading-snug break-words mt-0.5">
+                    {t.header.moduleTitle}
+                  </h1>
+                </div>
+              </div>
+
+              {/* Right: Bilingual Segmented Toggle + Actions */}
+              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                {/* Segmented Language Pill */}
+                <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800" role="group" aria-label="Language Switcher">
+                  <button
+                    onClick={() => setLang("en")}
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      lang === "en"
+                        ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    onClick={() => setLang("si")}
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      lang === "si"
+                        ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    සිංහල
+                  </button>
+                </div>
+
+                {/* Print / Export PDF Button */}
+                <button
+                  onClick={handlePrint}
+                  className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+                  title={t.header.printBtn}
+                  aria-label={t.header.printBtn}
+                >
+                  <Icons.Printer className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span className="hidden md:inline">{t.header.printBtn}</span>
+                </button>
+
+                {/* Reset Progress */}
+                <button
+                  onClick={handleResetProgress}
+                  className="inline-flex items-center gap-1.5 p-2 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 text-xs font-semibold transition-colors"
+                  title={t.header.resetBtn}
+                  aria-label={t.header.resetBtn}
+                >
+                  <Icons.RotateCcw className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* =================================================================
+              MAIN SHELL: DESKTOP LEFT NAVIGATION RAIL + WORKSPACE
+          ================================================================== */}
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col lg:flex-row gap-5 lg:gap-6 print-container">
+            
+            {/* DESKTOP LEFT NAVIGATION RAIL (Full Visible Labels + Hover Highlight) */}
+            <aside className="hidden lg:block lg:w-64 shrink-0 no-print">
+              <nav className="sticky top-24 flex flex-col gap-1.5 p-3 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-slate-800 shadow-xl" aria-label="Lab Modules">
+                <div className="px-2.5 py-1.5 mb-1 flex items-center justify-between border-b border-slate-800">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    PRACTICAL LABS
+                  </span>
+                  <span className="text-xs font-extrabold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/30">
+                    {completedCount}/6
+                  </span>
+                </div>
+
+                {t.tabs.map((tab, index) => {
+                  const IconComp = Icons[tab.icon];
+                  const isActive = activeTab === tab.id;
+                  const isDone = completedLabs[tab.id];
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => switchTabAndScroll(tab.id)}
+                      className={`group relative flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left transition-all ${
+                        isActive
+                          ? tab.id === "ai"
+                            ? "bg-sky-500/20 text-sky-200 border border-sky-400/50 shadow-md shadow-sky-500/10"
+                            : "bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 shadow-md shadow-emerald-500/10"
+                          : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent"
+                      }`}
+                    >
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                        isActive
+                          ? tab.id === "ai"
+                            ? "bg-sky-500/25 text-sky-300"
+                            : "bg-emerald-500/25 text-emerald-300"
+                          : "bg-slate-950/70 text-slate-400 group-hover:text-slate-200"
+                      }`}>
+                        <IconComp className="w-4 h-4" />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-extrabold tracking-wider uppercase opacity-70">
+                          0{index + 1}
+                        </div>
+                        <div className="text-xs font-bold leading-snug break-words">
+                          {tab.label}
+                        </div>
+                      </div>
+
+                      {/* Completion Indicator */}
+                      {isDone && (
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Completed"></span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+
+            {/* MAIN WORKSPACE COLUMN */}
+            <main className="flex-1 min-w-0 space-y-5">
+              
+              {/* =============================================================
+                  PERSISTENT TOP CASE BRIEF BAR (Always Visible Above Tabs)
+              ============================================================== */}
+              <section className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-emerald-500/30 p-4 shadow-lg print-clean">
+                <div className="flex items-start sm:items-center justify-between gap-3">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping mt-1.5 sm:mt-0 shrink-0"></span>
+                    <h2 className="text-xs sm:text-sm font-extrabold tracking-wide text-emerald-400 uppercase break-words">
+                      {t.caseBrief.badge}
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => setBriefOpen(!briefOpen)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white px-3 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700/80 shrink-0 no-print"
+                  >
+                    <span>{briefOpen ? t.caseBrief.toggleHide : t.caseBrief.toggleShow}</span>
+                    {briefOpen ? <Icons.ChevronUp /> : <Icons.ChevronDown />}
+                  </button>
+                </div>
+
+                {briefOpen && (
+                  <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {t.caseBrief.bullets.map((b, idx) => (
+                      <div key={idx} className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/90">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 mb-1">
+                          {b.label}
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-200 font-medium break-words">
+                          {b.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* =============================================================
+                  TAB 1: CASE & THEORY MAP (Visual Blueprint)
+              ============================================================== */}
+              {activeTab === "map" && (
+                <div className="space-y-5">
+                  <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 print-clean">
+                    <div className="mb-5">
+                      <h2 className="text-lg sm:text-xl font-extrabold text-slate-100">{t.tab1.title}</h2>
+                      <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.tab1.subtitle}</p>
+                    </div>
+
+                    {/* 3-Step Visual Blueprint Flow */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                      {t.tab1.flowHeaders.map((item, idx) => (
+                        <div key={idx} className="relative p-4 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between">
+                          <div>
+                            <span className={`text-[11px] font-extrabold tracking-wider uppercase block ${
+                              idx === 0 ? "text-rose-400" : idx === 1 ? "text-emerald-400" : "text-sky-400"
+                            }`}>
+                              {item.step}
+                            </span>
+                            <p className="text-xs sm:text-sm text-slate-200 mt-1.5 font-medium break-words">{item.desc}</p>
+                          </div>
+                          {idx < 2 && (
+                            <div className="hidden md:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 items-center justify-center text-emerald-400 shadow">
+                              <Icons.ArrowRight className="w-3.5 h-3.5" />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* 3 Clickable Theoretical Concept Nodes */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-5">
+                      {t.tab1.nodes.map((node) => {
+                        const active = selectedNodeId === node.id;
+                        return (
+                          <button
+                            key={node.id}
+                            onClick={() => handleSelectNode(node.id)}
+                            className={`text-left p-4 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 ${
+                              active
+                                ? "bg-emerald-500/15 border-emerald-400 shadow-lg shadow-emerald-500/10"
+                                : "bg-slate-950/60 border-slate-800 hover:border-slate-700"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 w-full">
+                              <span className="text-[10px] font-extrabold tracking-wider uppercase text-emerald-400">
+                                {node.tag}
+                              </span>
+                              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                {node.kpiBadge}
+                              </span>
+                            </div>
+                            <h3 className="text-sm sm:text-base font-bold text-slate-100 break-words">{node.title}</h3>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Selected Node Crisp Visual Breakdown */}
+                    {(() => {
+                      const node = t.tab1.nodes.find(n => n.id === selectedNodeId) || t.tab1.nodes[0];
+                      return (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-950/90 border border-emerald-500/30">
+                          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <span className="text-[11px] font-extrabold uppercase text-sky-400 block mb-1">
+                              {t.tab1.labels.mechanism}
+                            </span>
+                            <p className="text-xs sm:text-sm text-slate-200">{node.mechanism}</p>
+                          </div>
+                          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-rose-500/20">
+                            <span className="text-[11px] font-extrabold uppercase text-rose-400 block mb-1">
+                              {t.tab1.labels.mistake}
+                            </span>
+                            <p className="text-xs sm:text-sm text-slate-200">{node.mistake}</p>
+                          </div>
+                          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30">
+                            <span className="text-[11px] font-extrabold uppercase text-emerald-400 block mb-1">
+                              {t.tab1.labels.rule}
+                            </span>
+                            <p className="text-xs sm:text-sm text-slate-200">{node.rule}</p>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Interactive Neuro-Regulation Trigger Re-Framer */}
+                  {(() => {
+                    const activeTrigger = t.tab1.reframer.triggers.find(tr => tr.id === selectedTriggerId) || t.tab1.reframer.triggers[0];
+                    return (
+                      <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 space-y-4 print-clean">
+                        <div>
+                          <h3 className="text-base font-extrabold text-emerald-400">{t.tab1.reframer.title}</h3>
+                          <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.tab1.reframer.subtitle}</p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {t.tab1.reframer.triggers.map((tr) => (
+                            <button
+                              key={tr.id}
+                              onClick={() => { setSelectedTriggerId(tr.id); setReframeActive(false); setCompletedLabs(prev => ({ ...prev, map: true })); }}
+                              className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                                selectedTriggerId === tr.id
+                                  ? "bg-sky-500/20 border-sky-400 text-sky-200"
+                                  : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200"
+                              }`}
+                            >
+                              {tr.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
+                          {!reframeActive ? (
+                            <div className="p-3.5 rounded-xl bg-rose-950/30 border border-rose-500/40 text-xs sm:text-sm text-rose-200 font-semibold">
+                              {activeTrigger.impulse}
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5">
+                              <div className="p-3 rounded-xl bg-sky-950/30 border border-sky-500/40 text-xs sm:text-sm text-sky-200 font-semibold">
+                                {activeTrigger.affectLabel}
+                              </div>
+                              <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs sm:text-sm text-emerald-200 font-semibold">
+                                {activeTrigger.reappraisal}
+                              </div>
+                            </div>
+                          )}
+
+                          <button
+                            onClick={() => { setReframeActive(!reframeActive); setCompletedLabs(prev => ({ ...prev, map: true })); }}
+                            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
+                              !reframeActive
+                                ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20"
+                                : "bg-slate-800 text-slate-300 border border-slate-700"
+                            }`}
+                          >
+                            {!reframeActive ? t.tab1.reframer.btnApply : t.tab1.reframer.btnReset}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Interactive HR Psychometric Assessment Matcher */}
+                  {(() => {
+                    const activeParadigm = t.tab1.paradigms.find(p => p.id === selectedParadigmId) || t.tab1.paradigms[0];
+                    return (
+                      <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 space-y-4 print-clean">
+                        <div>
+                          <h3 className="text-sm font-extrabold uppercase tracking-wider text-sky-400">
+                            {t.tab1.paradigmTitle}
+                          </h3>
+                          <p className="text-xs text-slate-400 mt-1">{t.tab1.paradigmSubtitle}</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                          {t.tab1.paradigms.map((p) => (
+                            <button
+                              key={p.id}
+                              onClick={() => { setSelectedParadigmId(p.id); setCompletedLabs(prev => ({ ...prev, map: true })); }}
+                              className={`text-left p-3.5 rounded-xl border text-xs font-bold transition-all ${
+                                selectedParadigmId === p.id
+                                  ? "bg-emerald-500/15 border-emerald-400 text-emerald-200"
+                                  : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-700"
+                              }`}
+                            >
+                              {p.scenario}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="p-4 rounded-xl bg-slate-950/90 border border-sky-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <span className="text-xs font-extrabold text-emerald-400 uppercase">{activeParadigm.name}</span>
+                            <p className="text-xs sm:text-sm text-slate-200 mt-1">{activeParadigm.why}</p>
+                          </div>
+                          <span className="text-[11px] font-bold px-3 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0 self-start sm:self-center">
+                            {activeParadigm.focus}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* =============================================================
+                  TAB 2: LIVE SCENARIO SIMULATOR (Decision Simulator)
+              ============================================================== */}
+              {activeTab === "sim" && (
+                <div className="space-y-5">
+                  <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 print-clean">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-100">{t.tab2.title}</h2>
+                    <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.tab2.subtitle}</p>
+                  </div>
+
+                  {t.tab2.scenarios.map((sc) => {
+                    const chosenIdx = simChoices[sc.id];
+                    const chosenOption = chosenIdx !== undefined ? sc.options[chosenIdx] : null;
+
+                    return (
+                      <div key={sc.id} className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 space-y-4 print-clean">
+                        <div>
+                          <span className="text-[11px] font-extrabold tracking-wider uppercase px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            {sc.sector}
+                          </span>
+                          <h3 className="text-base sm:text-lg font-bold text-slate-100 mt-2">{sc.title}</h3>
+                          <p className="text-xs sm:text-sm text-slate-300 mt-1">{sc.context}</p>
+                        </div>
+
+                        {/* 3 Strategic Choices */}
+                        <div className="grid grid-cols-1 gap-2.5">
+                          {sc.options.map((opt, idx) => {
+                            const selected = chosenIdx === idx;
+                            return (
+                              <button
+                                key={idx}
+                                onClick={() => handleSimSelect(sc.id, idx)}
+                                className={`text-left p-3.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all ${
+                                  selected
+                                    ? opt.status === "optimal"
+                                      ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                                      : opt.status === "caution"
+                                      ? "bg-amber-500/20 border-amber-400 text-amber-200"
+                                      : "bg-rose-500/20 border-rose-400 text-rose-200"
+                                    : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Live Impact Meters & Theoretical Feedback */}
+                        {chosenOption && (
+                          <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              {/* Operational Velocity */}
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-slate-400">{t.tab2.metricsLabels.efficiency}</span>
+                                  <span className="text-sky-400">{chosenOption.eff}%</span>
+                                </div>
+                                <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                  <div className="h-full bg-sky-400 transition-all duration-500" style={{ width: `${chosenOption.eff}%` }}></div>
+                                </div>
+                              </div>
+                              {/* Risk */}
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-slate-400">{t.tab2.metricsLabels.risk}</span>
+                                  <span className={chosenOption.risk > 50 ? "text-rose-400" : "text-emerald-400"}>{chosenOption.risk}%</span>
+                                </div>
+                                <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                  <div className={`h-full transition-all duration-500 ${chosenOption.risk > 50 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${chosenOption.risk}%` }}></div>
+                                </div>
+                              </div>
+                              {/* Psychological Safety */}
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-slate-400">{t.tab2.metricsLabels.trust}</span>
+                                  <span className={chosenOption.trust >= 70 ? "text-emerald-400" : "text-amber-400"}>{chosenOption.trust}%</span>
+                                </div>
+                                <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                  <div className={`h-full transition-all duration-500 ${chosenOption.trust >= 70 ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${chosenOption.trust}%` }}></div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className={`p-3 rounded-xl border text-xs sm:text-sm font-medium ${
+                              chosenOption.status === "optimal"
+                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+                                : chosenOption.status === "caution"
+                                ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                                : "bg-rose-500/10 border-rose-500/30 text-rose-200"
+                            }`}>
+                              {chosenOption.feedback}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* =============================================================
+                  TAB 3: DIAGNOSTIC & STRATEGY LAB (Interactive Calculators)
+              ============================================================== */}
+              {activeTab === "diag" && (
+                <div className="space-y-5">
+                  <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 print-clean">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-100">{t.tab3.title}</h2>
+                    <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.tab3.subtitle}</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {/* Calculator 1: Psychological Safety & Leadership Climate */}
+                    <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 flex flex-col justify-between space-y-5 print-clean">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-100">{t.tab3.calc1.title}</h3>
+                        <p className="text-xs text-slate-400 mt-1">{t.tab3.calc1.desc}</p>
+
+                        <div className="mt-5 space-y-4">
+                          {t.tab3.calc1.sliders.map((s) => (
+                            <div key={s.id}>
+                              <div className="flex justify-between text-xs font-semibold mb-1.5">
+                                <span className="text-slate-300">{s.label}</span>
+                                <span className="text-emerald-400 font-bold">{calc1Vals[s.id]}{s.unit}</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value={calc1Vals[s.id]}
+                                onChange={(e) => handleCalc1Change(s.id, e.target.value)}
+                                className="w-full"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Dynamic Gauge & Color-Coded Status */}
+                      <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
+                            climateStatus.color === "emerald"
+                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+                              : climateStatus.color === "amber"
+                              ? "bg-amber-500/15 text-amber-300 border-amber-500/40"
+                              : "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                          }`}>
+                            {climateStatus.data.label}
+                          </span>
+                          <span className="text-xl font-extrabold text-slate-100">{climateScore}/100</span>
+                        </div>
+
+                        <div className="h-3 rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full transition-all duration-300 ${
+                              climateStatus.color === "emerald"
+                                ? "bg-emerald-500"
+                                : climateStatus.color === "amber"
+                                ? "bg-amber-500"
+                                : "bg-rose-500"
+                            }`}
+                            style={{ width: `${climateScore}%` }}
+                          ></div>
+                        </div>
+
+                        <p className="text-xs sm:text-sm text-slate-200 font-medium">
+                          {climateStatus.data.action}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Calculator 2: Empathic Distress vs. Compassionate Concern */}
+                    <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 flex flex-col justify-between space-y-5 print-clean">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-100">{t.tab3.calc2.title}</h3>
+                        <p className="text-xs text-slate-400 mt-1">{t.tab3.calc2.desc}</p>
+
+                        <div className="mt-5 space-y-4">
+                          {t.tab3.calc2.sliders.map((s) => (
+                            <div key={s.id}>
+                              <div className="flex justify-between text-xs font-semibold mb-1.5">
+                                <span className="text-slate-300">{s.label}</span>
+                                <span className="text-sky-400 font-bold">{calc2Vals[s.id]}{s.unit}</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value={calc2Vals[s.id]}
+                                onChange={(e) => handleCalc2Change(s.id, e.target.value)}
+                                className="w-full"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Dynamic Gauge & Color-Coded Status */}
+                      <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
+                            empathyStatus.color === "emerald"
+                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+                              : empathyStatus.color === "amber"
+                              ? "bg-amber-500/15 text-amber-300 border-amber-500/40"
+                              : "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                          }`}>
+                            {empathyStatus.data.label}
+                          </span>
+                          <span className="text-xl font-extrabold text-slate-100">{empathyEfficacyScore}/100</span>
+                        </div>
+
+                        <div className="h-3 rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full transition-all duration-300 ${
+                              empathyStatus.color === "emerald"
+                                ? "bg-emerald-500"
+                                : empathyStatus.color === "amber"
+                                ? "bg-amber-500"
+                                : "bg-rose-500"
+                            }`}
+                            style={{ width: `${empathyEfficacyScore}%` }}
+                          ></div>
+                        </div>
+
+                        <p className="text-xs sm:text-sm text-slate-200 font-medium">
+                          {empathyStatus.data.action}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* =============================================================
+                  TAB 4: SYSTEM & WORKFLOW VISUALIZER (Cause & Effect)
+              ============================================================== */}
+              {activeTab === "flow" && (
+                <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 space-y-6 print-clean">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-extrabold text-slate-100">{t.tab4.title}</h2>
+                      <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.tab4.subtitle}</p>
+                    </div>
+
+                    {/* Legacy vs Structured Toggle */}
+                    <div className="inline-flex p-1 rounded-xl bg-slate-950 border border-slate-800 self-start">
+                      <button
+                        onClick={() => handleFlowToggle("legacy")}
+                        className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                          flowMode === "legacy"
+                            ? "bg-rose-500 text-white shadow-lg shadow-rose-500/25"
+                            : "text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        {t.tab4.toggleLegacy}
+                      </button>
+                      <button
+                        onClick={() => handleFlowToggle("structured")}
+                        className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                          flowMode === "structured"
+                            ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25"
+                            : "text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        {t.tab4.toggleStructured}
+                      </button>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const activeData = flowMode === "legacy" ? t.tab4.legacy : t.tab4.structured;
+                    const isLegacy = flowMode === "legacy";
+
+                    return (
+                      <div className="space-y-5 transition-all duration-300">
+                        <div className={`inline-block text-xs font-extrabold px-3 py-1 rounded-full border ${
+                          isLegacy
+                            ? "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                            : "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+                        }`}>
+                          {activeData.badge}
+                        </div>
+
+                        {/* 4 Connected Process Nodes */}
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          {activeData.nodes.map((node, idx) => (
+                            <div
+                              key={idx}
+                              className={`relative p-4 rounded-2xl border transition-all ${
+                                isLegacy
+                                  ? "bg-slate-950/80 border-rose-500/30"
+                                  : "bg-slate-950/80 border-emerald-500/30"
+                              }`}
+                            >
+                              <span className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                                isLegacy ? "text-rose-400" : "text-emerald-400"
+                              }`}>
+                                {node.stage}
+                              </span>
+                              <h3 className="text-sm font-bold text-slate-100 mt-1">{node.title}</h3>
+                              <p className="text-xs text-slate-300 mt-1.5">{node.detail}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Outcome Metrics Bar */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                          {activeData.metrics.map((m, idx) => (
+                            <div
+                              key={idx}
+                              className={`p-4 rounded-xl border ${
+                                m.bad
+                                  ? "bg-rose-950/30 border-rose-500/30"
+                                  : "bg-emerald-950/30 border-emerald-500/30"
+                              }`}
+                            >
+                              <div className="text-xs text-slate-400 font-semibold">{m.label}</div>
+                              <div className={`text-lg font-extrabold mt-1 ${
+                                m.bad ? "text-rose-400" : "text-emerald-400"
+                              }`}>
+                                {m.value}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* =============================================================
+                  TAB 5: AI WORKPLACE AUGMENTATION LAB
+              ============================================================== */}
+              {activeTab === "ai" && (
+                <div className="space-y-5">
+                  {/* Header Card */}
+                  <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-sky-500/30 p-5 sm:p-6 print-clean">
+                    <div className="flex items-center gap-2 text-sky-400 text-xs font-extrabold uppercase tracking-wider mb-1">
+                      <Icons.Sparkles className="w-4 h-4" />
+                      <span>AI AUGMENTATION ENGINE</span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-100">{t.tab5.title}</h2>
+                    <p className="text-xs sm:text-sm text-slate-400 mt-1">{t.tab5.subtitle}</p>
+                  </div>
+
+                  {/* 1. Before vs After AI Workflow Comparison */}
+                  <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 space-y-4 print-clean">
+                    <h3 className="text-sm font-extrabold uppercase tracking-wider text-sky-400">
+                      {t.tab5.compareTitle}
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {t.tab5.comparison.map((item, idx) => (
+                        <div key={idx} className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-3">
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="text-xs font-bold text-slate-100">{item.metric}</span>
+                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                                {item.gain}
+                              </span>
+                            </div>
+                            <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 mb-2">
+                              <span className="text-[10px] font-bold uppercase text-slate-400 block">{t.tab5.beforeLabel}</span>
+                              <p className="text-xs text-slate-300 mt-0.5">{item.before}</p>
+                            </div>
+                            <div className="p-2.5 rounded-lg bg-sky-950/30 border border-sky-500/30">
+                              <span className="text-[10px] font-bold uppercase text-sky-400 block">{t.tab5.afterLabel}</span>
+                              <p className="text-xs text-slate-200 mt-0.5">{item.after}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. Interactive AI Prompt & Output Sandbox */}
+                  {(() => {
+                    const currentTask = t.tab5.tasks.find(tk => tk.id === aiTaskId) || t.tab5.tasks[0];
+                    const selectedTone = t.tab5.tones[aiToneIdx] || t.tab5.tones[0];
+                    const selectedFocus = t.tab5.focuses[aiFocusIdx] || t.tab5.focuses[0];
+                    const simulatedText = currentTask.outputs[selectedTone] || Object.values(currentTask.outputs)[0];
+
+                    return (
+                      <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 sm:p-6 space-y-5 print-clean">
+                        <h3 className="text-base font-bold text-slate-100">{t.tab5.sandboxTitle}</h3>
+
+                        {/* Task Selector Pills */}
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-400">{t.tab5.selectTaskLabel}</label>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            {t.tab5.tasks.map((task) => (
+                              <button
+                                key={task.id}
+                                onClick={() => setAiTaskId(task.id)}
+                                className={`text-left p-3 rounded-xl border text-xs font-bold transition-all ${
+                                  aiTaskId === task.id
+                                    ? "bg-sky-500/20 border-sky-400 text-sky-200"
+                                    : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200"
+                                }`}
+                              >
+                                {task.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Parameter Toggles + Run Button */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                          <div>
+                            <label className="text-xs font-bold text-slate-400 block mb-1.5">{t.tab5.toneLabel}</label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {t.tab5.tones.map((tone, idx) => (
+                                <button
+                                  key={idx}
+                                  onClick={() => setAiToneIdx(idx)}
+                                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                                    aiToneIdx === idx
+                                      ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                                      : "bg-slate-950 border-slate-800 text-slate-400"
+                                  }`}
+                                >
+                                  {tone}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-xs font-bold text-slate-400 block mb-1.5">{t.tab5.focusLabel}</label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {t.tab5.focuses.map((fc, idx) => (
+                                <button
+                                  key={idx}
+                                  onClick={() => setAiFocusIdx(idx)}
+                                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                                    aiFocusIdx === idx
+                                      ? "bg-sky-500/20 border-sky-400 text-sky-300"
+                                      : "bg-slate-950 border-slate-800 text-slate-400"
+                                  }`}
+                                >
+                                  {fc}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div>
+                            <button
+                              onClick={handleRunAi}
+                              disabled={aiGenerating}
+                              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/20 hover:opacity-95 transition-all flex items-center justify-center gap-2"
+                            >
+                              <Icons.Bot className="w-4 h-4" />
+                              <span>{aiGenerating ? "..." : t.tab5.runBtn}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Simulated Prompt Preview */}
+                        <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-400 font-mono">
+                          <span className="text-sky-400 font-bold">PROMPT [{selectedFocus}]: </span>
+                          {currentTask.promptPreview}
+                        </div>
+
+                        {/* Side-by-Side AI Output & Human Critical Audit Checklist */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          {/* Simulated Output */}
+                          <div className="p-4 rounded-2xl bg-slate-950 border border-sky-500/30 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400">
+                                {t.tab5.outputHeader}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                {aiRunCount > 0 && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    v{aiRunCount}
+                                  </span>
+                                )}
+                                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                                  {selectedTone}
+                                </span>
+                              </div>
+                            </div>
+                            <pre className="whitespace-pre-wrap break-words text-xs sm:text-sm text-slate-200 font-sans leading-relaxed">
+                              {simulatedText}
+                            </pre>
+                          </div>
+
+                          {/* Interactive Human Critical Audit Checklist */}
+                          <div className="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 space-y-3">
+                            <div className="flex items-center gap-2 text-amber-400">
+                              <Icons.AlertTriangle className="w-4 h-4 shrink-0" />
+                              <span className="text-xs font-extrabold uppercase tracking-wider">
+                                {t.tab5.auditHeader}
+                              </span>
+                            </div>
+                            <div className="space-y-2">
+                              {currentTask.audits.map((audit, idx) => {
+                                const isChecked = !!checkedAudits[`${currentTask.id}_${idx}`];
+                                return (
+                                  <button
+                                    key={idx}
+                                    onClick={() => toggleAuditCheck(currentTask.id, idx)}
+                                    className={`w-full text-left flex items-start gap-2.5 text-xs sm:text-sm p-2.5 rounded-xl border transition-all ${
+                                      isChecked
+                                        ? "bg-emerald-950/30 border-emerald-500/40 text-emerald-100"
+                                        : "bg-slate-900/80 border-slate-800 text-slate-200 hover:border-amber-500/40"
+                                    }`}
+                                  >
+                                    <span className={`w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                                      isChecked
+                                        ? "bg-emerald-500 text-slate-950"
+                                        : "bg-amber-500/20 text-amber-300"
+                                    }`}>
+                                      {isChecked ? "✓" : idx + 1}
+                                    </span>
+                                    <span>{audit}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {currentTask.audits.every((_, idx) => !!checkedAudits[`${currentTask.id}_${idx}`]) && (
+                              <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 pt-1">
+                                <Icons.CheckCircle className="w-4 h-4" />
+                                <span>{t.tab5.auditCompleteMsg}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* =============================================================
+                  TAB 6: EXECUTIVE READINESS & SEMINAR CHALLENGE
+              ============================================================== */}
+              {activeTab === "exec" && (
+                <div className="space-y-5">
+                  {/* Live Practicum Completion Tracker */}
+                  <div className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-emerald-500/30 p-5 sm:p-6 print-clean">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <div>
+                        <h2 className="text-lg sm:text-xl font-extrabold text-slate-100">{t.tab6.title}</h2>
+                        <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.tab6.subtitle}</p>
+                      </div>
+                      <div className="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm">
+                        {completedCount} / 6 Labs Active
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {t.tab6.trackerItems.map((item) => {
+                        const done = completedLabs[item.key];
+                        return (
+                          <div
+                            key={item.key}
+                            className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-bold ${
+                              done
+                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+                                : "bg-slate-950/60 border-slate-800 text-slate-500"
+                            }`}
+                          >
+                            <Icons.CheckCircle className={`w-4 h-4 shrink-0 ${done ? "text-emerald-400" : "text-slate-600"}`} />
+                            <span>{item.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 5 Seminar Challenge Self-Check Cards */}
+                  <div className="space-y-4">
+                    {t.tab6.challenges.map((ch, qIdx) => {
+                      const picked = quizAnswers[ch.id];
+                      const isRevealed = !!revealedBenchmarks[ch.id];
+
+                      return (
+                        <div key={ch.id} className="rounded-2xl bg-slate-900/75 backdrop-blur-md border border-slate-800 p-5 space-y-3.5 print-clean">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-400">
+                              0{qIdx + 1} • {ch.tag}
+                            </span>
+                            {picked !== undefined && (
+                              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                picked === ch.correctIndex
+                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                                  : "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                              }`}>
+                                {picked === ch.correctIndex ? "Aligned" : "Review Theory"}
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="text-sm sm:text-base font-bold text-slate-100">{ch.question}</h3>
+
+                          <div className="space-y-2">
+                            {ch.options.map((opt, optIdx) => {
+                              const isSelected = picked === optIdx;
+                              return (
+                                <button
+                                  key={optIdx}
+                                  onClick={() => handleQuizSelect(ch.id, optIdx)}
+                                  className={`w-full text-left p-3 rounded-xl border text-xs sm:text-sm font-medium transition-all ${
+                                    isSelected
+                                      ? optIdx === ch.correctIndex
+                                        ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                                        : "bg-rose-500/20 border-rose-400 text-rose-200"
+                                      : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600"
+                                  }`}
+                                >
+                                  {opt}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="pt-1">
+                            <button
+                              onClick={() => toggleBenchmark(ch.id)}
+                              className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-400 transition-colors no-print"
+                            >
+                              {isRevealed ? t.tab6.hideBtn : t.tab6.revealBtn}
+                            </button>
+                          </div>
+
+                          {isRevealed && (
+                            <div className="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-xs sm:text-sm text-emerald-100">
+                              <span className="font-extrabold text-emerald-400 block mb-1">
+                                {t.tab6.benchmarkLabel}
+                              </span>
+                              {ch.benchmark}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* =============================================================
+                  SEAMLESS NEXT / PREVIOUS MODULE STEPPER (Bottom of Workspace)
+              ============================================================== */}
+              <div className="flex items-center justify-between gap-3 pt-2 no-print">
+                {prevTab ? (
+                  <button
+                    onClick={() => switchTabAndScroll(prevTab.id)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs sm:text-sm font-bold text-slate-300 transition-all"
+                  >
+                    <span className="rotate-180 inline-flex"><Icons.ArrowRight className="w-4 h-4 text-emerald-400" /></span>
+                    <span className="truncate max-w-[140px] sm:max-w-none">{prevTab.short}</span>
+                  </button>
+                ) : (
+                  <div></div>
+                )}
+
+                <span className="text-xs font-bold text-slate-500 hidden sm:inline">
+                  {currentTabIndex + 1} / {t.tabs.length}
+                </span>
+
+                {nextTab ? (
+                  <button
+                    onClick={() => switchTabAndScroll(nextTab.id)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-300 transition-all ml-auto"
+                  >
+                    <span className="truncate max-w-[160px] sm:max-w-none">{nextTab.label}</span>
+                    <Icons.ArrowRight className="w-4 h-4 text-emerald-400 shrink-0" />
+                  </button>
+                ) : (
+                  <div className="text-xs font-extrabold text-emerald-400 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 ml-auto">
+                    {completedCount}/6 Labs Completed
+                  </div>
+                )}
+              </div>
+
+            </main>
+          </div>
+
+          {/* =================================================================
+              MOBILE STICKY BOTTOM NAVIGATION BAR (Easy Thumb Reach)
+          ================================================================== */}
+          <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 px-1.5 py-1.5 no-print" aria-label="Mobile Lab Navigation">
+            <div className="flex items-center justify-around gap-1 overflow-x-auto no-scrollbar">
+              {t.tabs.map((tab) => {
+                const IconComp = Icons[tab.icon];
+                const isActive = activeTab === tab.id;
+                const isDone = completedLabs[tab.id];
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => switchTabAndScroll(tab.id)}
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2 rounded-xl min-w-[54px] transition-all ${
+                      isActive
+                        ? tab.id === "ai"
+                          ? "bg-sky-500/20 text-sky-300 border border-sky-400/40"
+                          : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+                        : "text-slate-400 hover:text-slate-200 border border-transparent"
+                    }`}
+                  >
+                    <IconComp className="w-4 h-4 shrink-0" />
+                    <span className="text-[10px] font-bold mt-1 leading-none whitespace-nowrap">
+                      {tab.short}
+                    </span>
+                    {isDone && (
+                      <span className="absolute top-1 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
